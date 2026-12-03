@@ -33,19 +33,19 @@ impl PromptPreset {
 
         match (stripped.is_empty(), replaced.is_empty()) {
             (false, false) => format!(
-                "清空 {} 个模板，替换 {}",
+                "Очищено шаблонов: {}, заменено: {}",
                 stripped.len(),
                 replaced.join(", ")
             ),
             (false, true) => {
                 if stripped.len() <= 3 {
-                    format!("清空 {} 个模板 ({})", stripped.len(), stripped.join(", "))
+                    format!("Очищено шаблонов: {} ({})", stripped.len(), stripped.join(", "))
                 } else {
-                    format!("清空 {} 个模板，其余保持原版", stripped.len())
+                    format!("Очищено шаблонов: {}; остальные оставлены без изменений", stripped.len())
                 }
             }
-            (true, false) => format!("替换 {}", replaced.join(", ")),
-            (true, true) => "无修改".to_string(),
+            (true, false) => format!("Заменено: {}", replaced.join(", ")),
+            (true, true) => "Без изменений".to_string(),
         }
     }
 }
@@ -58,7 +58,7 @@ pub fn presets_dir() -> Option<PathBuf> {
 
 fn collect_tmpl_files(base: &Path, cur: &Path, out: &mut BTreeMap<String, String>) -> Result<(), String> {
     let entries = fs::read_dir(cur)
-        .map_err(|e| format!("读取预设目录失败 ({}): {}", cur.display(), e))?;
+        .map_err(|e| format!("Не удалось прочитать каталог пресетов ({}): {}", cur.display(), e))?;
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
@@ -72,7 +72,7 @@ fn collect_tmpl_files(base: &Path, cur: &Path, out: &mut BTreeMap<String, String
             let rel = path.strip_prefix(base).unwrap_or(&path);
             let rel_str = rel.to_string_lossy().replace('\\', "/");
             let raw = fs::read_to_string(&path)
-                .map_err(|e| format!("读取模板文件失败 ({}): {}", path.display(), e))?;
+                .map_err(|e| format!("Не удалось прочитать файл шаблона ({}): {}", path.display(), e))?;
             out.insert(normalize_slot_key(&rel_str), raw.replace("\r\n", "\n"));
         }
     }
@@ -83,7 +83,7 @@ pub fn load_preset_dir(dir: &Path) -> Result<PromptPreset, String> {
     let mut slots = BTreeMap::new();
     collect_tmpl_files(dir, dir, &mut slots)?;
     if slots.is_empty() {
-        return Err(format!("预设目录中未找到任何 .tmpl 文件: {}", dir.display()));
+        return Err(format!("В каталоге пресетов не найдено ни одного файла .tmpl: {}", dir.display()));
     }
     let name = dir
         .file_name()
@@ -145,10 +145,10 @@ pub fn resolve_preset(query: &str) -> Result<PromptPreset, String> {
         let dir_hint = presets_dir()
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| "presets".to_string());
-        Err(format!("未找到预设 '{}'，且 {} 下无预设文件夹", trimmed, dir_hint))
+        Err(format!("Пресет '{}' не найден; в {} также нет каталога пресетов", trimmed, dir_hint))
     } else {
         Err(format!(
-            "未找到预设 '{}' (可用预设文件夹: {})",
+            "Пресет '{}' не найден (доступные каталоги пресетов: {})",
             trimmed,
             names.join(", ")
         ))

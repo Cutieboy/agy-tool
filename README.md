@@ -1,67 +1,66 @@
 # agy-tool v2.0
 
-Antigravity 合规能力增强中心与工具箱 —— **零修改语言服务器二进制（零封号风险）**，通过 Antigravity 官方标准 `plugins/`、`mcp_config.json`、`hooks.json` 与 `rules/AGENTS.md` 接口，提供 **Codemode 并发沙箱、大输出防爆折叠、512K 压缩无损回水**，并保留桌面端输入框状态栏（上下文 + TPS + 真实模型 ID 监控）及 `presets/` 二进制补丁工具。
+Центр расширения возможностей и набор инструментов для Antigravity — без изменения бинарных файлов языкового сервера. Интеграция выполняется через официальные интерфейсы Antigravity: каталоги plugins/, mcp_config.json, hooks.json и rules/AGENTS.md. В комплект входят параллельная песочница Codemode, защита от чрезмерно больших выводов инструментов, восстановление контекста после сжатия без потерь (до 512K), настольная панель состояния поля ввода (контекст, TPS и фактический ID модели), а также инструменты для работы с бинарными патчами из presets/.
 
----
+## 1. Набор расширений
 
-## 一、核心合规增强套件（`plugins/` 随仓托管 · 支持独立开关）
+Исходный код всех плагинов находится в каталоге [plugins/](./plugins/). Плагины также встроены в единый файл agy-tool.exe. Их можно развернуть через GUI или CLI в ~/.gemini/config/plugins/, а можно скопировать из репозитория вручную.
 
-所有合规插件源码完整托管于本仓库 [`plugins/`](./plugins/) 目录，同时内嵌于单文件 [`agy-tool.exe`](../../releases/latest) 中。既可通过 GUI/CLI 一键部署到 `~/.gemini/config/plugins/`，也可直接从仓库复制使用：
+| Каталог плагина | Механизм | Возможности |
+|---|---|---|
+| plugins/agy-codemode | mcp_config.json + rules/AGENTS.md | Параллельная песочница Codemode и поиск по запросу между сессиями. Подключает codemode на уровне Eager. Позволяет параллельно выполнять в изолированной песочнице инструменты чтения, поиска, просмотра структуры, проверки Git, запуска команд и редактирования файлов. Включает поиск по истории прошлых сессий и восстановление ранних шагов после повторного сжатия контекста. Добавляет правила efficient_code_reading, проверку Call-Site, калибровку REVERSED (март 2026 года) и рекомендации по использованию встроенного параллельного invoke_subagent. |
+| plugins/agy-output-guard | hooks.json (PostToolUse) | Защита от чрезмерно больших результатов инструментов. Перехватывает результаты run_command, read_file, grep_search, mcp_* и других инструментов, если размер превышает 36 KB или 850 строк. Полный исходный результат сохраняется в ~/.gemini/antigravity/scratch/tool-dumps/, а вместо него выводятся начало (70 строк), конец (60 строк) и абсолютный путь к сохранённому файлу. |
+| plugins/agy-rehydrate | hooks.json (PreInvocation) | Восстановление контекста после сжатия объёмом до 512K без потерь. Реализовано на Node.js. В обычных циклах возвращает пустой объект менее чем за 10 мс и не нарушает Prompt Cache. После CHECKPOINT или /fork добавляет временную шкалу запросов пользователя, диалог до сжатия, активные навыки и документацию, а также актуальные фрагменты изменённых и прочитанных файлов с диска. Поддерживаются отслеживание чтения/записи Codemode и пути Windows с буквами дисков. |
 
-| 插件目录 | 核心机制 | 解决痛点与能力清单 |
-| :--- | :--- | :--- |
-| **`plugins/agy-codemode`** | `mcp_config.json` + `rules/AGENTS.md` | **Codemode 并发沙箱与跨会话按需检索**：Eager 级挂载 `codemode`，在隔离沙箱内单回合并发执行 `tools.read_file / grep / find / ls / outline / git_diff / git_status / run_command / edit_file / write_file`，并内置 `tools.search_sessions` 与 `tools.read_transcript`（跨会话历史与二次压缩早期步骤按需召回）；注入反重力 `<efficient_code_reading>` 覆盖规则、Call-Site 查证、March 2026 `REVERSED` 校准及原生并行 `invoke_subagent` 引导。 |
-| **`plugins/agy-output-guard`** | `hooks.json` (`PostToolUse`) | **工具大输出防爆折叠**：拦截 `run_command` / `read_file` / `grep_search` / `mcp_*` 等超过 `36KB` 或 `850行` 的返回结果，完整原文落盘 `~/.gemini/antigravity/scratch/tool-dumps/`，通过官方 `overwriteResult` 替换为「头 70 行 + 尾 60 行 + 落盘绝对路径指针」，避免单次输出冲爆窗口。 |
-| **`plugins/agy-rehydrate`** | `hooks.json` (`PreInvocation`) | **512K 压缩无损回水**：纯 Node.js 实现，普通轮次 `<10ms` 返回 `{}` **0 破坏 Prompt Cache**；在 `CHECKPOINT` 或 `/fork` 后注入 `<user-request-timeline>`、`<pre-compaction-dialogue>`、`<active-skills-and-docs>`（重读工作区 `AGENTS.md` 与 `SKILL.md`）与 `<modified-files>`/`<read-files>` 最新磁盘切片（含 `codemode` 读写追踪与 Windows 盘符支持）。 |
+## 2. Использование
 
----
+### Вариант 1. Графическое приложение (рекомендуется)
 
-## 二、使用方法
+Скачайте agy-tool.exe со страницы [Releases](../../releases/latest/download/agy-tool.exe) и запустите его.
 
-### 方式一：独立 GUI 工具箱（推荐）
-直接从 [Releases](../../releases/latest/download/agy-tool.exe) 下载单文件 `agy-tool.exe` 双击运行：
-1. 默认打开 **「合规插件中心 (0 改二进制 · 推荐)」**，可点击 **「一键部署并启用全部 3 个插件」** 或逐个单独开关、热更新，并点击 **「实机冒烟自检」** 验证本地 Node.js 与 MCP/Hook 握手；
-2. 右侧可一键注入/免重启热刷新桌面端 **输入框状态栏 (HUD)**（左侧上下文圆环 + 右侧 TPS 速度 + 真实模型 ID 路由监控）；
-3. 若需使用旧版提示词槽位替换，将本仓库 [`presets/`](./presets/) 文件夹放在 `agy-tool.exe` 同级目录，切换顶部 **「⚠ 旧版高风险区」** 标签页使用（首次修改会在同级 `backup/` 目录保存 `.bak` 原版备份）。
+1. По умолчанию открывается вкладка «Центр плагинов (без изменения бинарных файлов · рекомендуется)». Нажмите «Развернуть и включить все 3 плагина» либо включайте плагины по отдельности. Для проверки локального Node.js и соединения MCP/Hook используйте «Проверка работоспособности».
+2. Справа можно внедрить панель состояния поля ввода (HUD) или обновить её без перезапуска настольного приложения. Панель показывает контекст, скорость TPS и фактический ID используемой модели.
+3. Для замены слотов подсказок старым способом поместите каталог presets/ из этого репозитория рядом с agy-tool.exe, затем откройте вкладку «⚠ Устаревший раздел повышенного риска». При первом изменении исходная версия автоматически сохраняется в каталоге backup/ рядом с приложением с расширением .bak.
 
-### 方式二：命令行模式
-```powershell
-# 查看合规插件、Node 环境、内核与 HUD 状态
+### Вариант 2. Командная строка
+
+~~~powershell
+# Показать состояние плагинов, среды Node.js, ядра и HUD
 .\agy-tool.exe --status
 
-# 一键部署并启用全部 3 个合规插件 + 实机握手自检
+# Развернуть и включить все 3 плагина, затем проверить соединение
 .\agy-tool.exe --install-plugins
 
-# 仅执行实机冒烟自检 (验证 MCP tools/list 与 Hook)
+# Выполнить только проверку MCP tools/list и Hook
 .\agy-tool.exe --check-plugins
 
-# 一键卸载全部合规插件并清理 config.json
+# Удалить все плагины и очистить config.json
 .\agy-tool.exe --uninstall-plugins
 
-# 桌面端输入框状态栏 (HUD) 控制
+# Управление панелью состояния поля ввода (HUD)
 .\agy-tool.exe --inject-hud
 .\agy-tool.exe --hot-hud
 .\agy-tool.exe --restore-hud
 
-# 旧版高风险区：配合 presets/ 文件夹切换提示词与上下文
+# Управление подсказками и контекстом через presets/
 .\agy-tool.exe --prompt tier4-guardrails
 .\agy-tool.exe --context 900k
 .\agy-tool.exe --restore
-```
+~~~
 
-### 方式三：手动从仓库安装插件
-将本仓库 [`plugins/`](./plugins/) 下的任意目录复制到 `~/.gemini/config/plugins/`（确保机器已安装 Node.js >= 18），Antigravity Desktop / `agy` CLI 下个回合自动热加载生效。
+### Вариант 3. Установка вручную
 
----
+Скопируйте любой каталог из plugins/ в ~/.gemini/config/plugins/. Требуется Node.js версии 18 или новее. Antigravity Desktop или CLI agy автоматически загрузит плагин в следующем цикле.
 
-## 从源码编译
+## Сборка из исходного кода
 
-```bash
+~~~bash
 cargo test
 cargo build --release
-```
+~~~
 
-## 致谢与参考
-- 无损回水思路参考：[agy-rehydrate](https://agy-rehydrate.pages.dev/)
-- `presets/` 与 `backup/` 外部目录机制：PR #1 by [@grumpyNeko](https://github.com/grumpyNeko)
-- 社区：https://linux.do
+## Благодарности и материалы
+
+- Идея восстановления контекста без потерь основана на проекте [agy-rehydrate](https://agy-rehydrate.pages.dev/).
+- Механизм внешних каталогов presets/ и backup/: PR #1 от [@grumpyNeko](https://github.com/grumpyNeko).
+- Сообщество: https://linux.do

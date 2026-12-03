@@ -23,64 +23,64 @@ fn print_cli_status() {
     let node = detect_node();
 
     println!("=========================================================================");
-    println!(" AGY-TOOL v2.0 // Antigravity 合规插件中心、状态栏与内核扫描");
+    println!(" AGY-TOOL v2.0 // центр плагинов Antigravity, панель состояния и диагностика языкового сервера");
     println!("=========================================================================");
 
-    println!("\n▶ 合规插件运行环境 (~/.gemini/config/plugins/)");
-    println!("  安装目录: {}", plugins_root_dir().display());
+    println!("\n▶ Среда работы плагинов (~/.gemini/config/plugins/)");
+    println!("  Каталог установки: {}", plugins_root_dir().display());
     println!(
-        "  Node.js: {} (PATH={}, 版本={})",
+        "  Node.js: {} (PATH={}, версия={})",
         node.runnable_exe(),
         node.in_path,
-        node.version.as_deref().unwrap_or("未检测到")
+        node.version.as_deref().unwrap_or("не обнаружен")
     );
 
     let perm = inspect_permission_optimization();
     println!(
-        "  权限预授权: codemode白名单={}, 跨目录与.gitignore免弹窗={}",
+        "  Предварительные разрешения: список разрешений codemode={}, доступ к каталогам и .gitignore без диалогов={}",
         perm.codemode_preauthorized, perm.non_workspace_and_gitignore_allowed
     );
 
     for p in inspect_all_plugins(&node) {
         let status = if !p.installed {
-            "未安装"
+            "Не установлен"
         } else if !p.files_match {
-            "已安装 (有更新)"
+            "Установлен (доступно обновление)"
         } else if p.enabled {
-            "已启用 (最新)"
+            "Включён (актуальная версия)"
         } else {
-            "已安装 (已停用)"
+            "Установлен (отключён)"
         };
         println!("  - {:<18} [{}] -> {}", p.dir_name, status, p.install_dir.display());
     }
 
-    println!("\n▶ Antigravity 二进制内核检测");
+    println!("\n▶ Проверка бинарных файлов Antigravity");
     for bin in inspect_all_binaries() {
         println!("\n  ● {}", bin.label);
-        println!("    路径: {}", bin.path.display());
+        println!("    Путь: {}", bin.path.display());
         if !bin.exists {
-            println!("    [未安装]");
+            println!("    [Не установлен]");
             continue;
         }
         println!(
-            "    备份: {}",
+            "    Резервная копия: {}",
             if bin.bak_exists {
-                "已存在 (backup/*.bak)"
+                "Существует (backup/*.bak)"
             } else {
-                "尚未创建 (首次修改时自动备份到 backup/)"
+                "尚未创建 (首次修改时自动Резервная копия到 backup/)"
             }
         );
         let matched = match_binary_to_preset(&bin.slots, &presets).map(|p| p.name.as_str());
-        println!("    提示词状态: {}", bin.prompt_status_label(matched));
+        println!("    Состояние системной подсказки: {}", bin.prompt_status_label(matched));
         println!(
-            "    embed.FS 容量: {:.1} KB 有效 / {:.1} KB 总计 ({} 个模板槽位)",
+            "    Размер embed.FS: {:.1} KB занято / {:.1} KB всего ({} слотов шаблонов)",
             bin.active_slot_bytes as f64 / 1024.0,
             bin.total_slot_capacity as f64 / 1024.0,
             bin.slots.len()
         );
         for g in &bin.context_gates {
             println!(
-                "    上下文门禁: [{}] ({} @0x{:X})",
+                "    Ограничение контекста: [{}] ({} @0x{:X})",
                 g.mode.label(),
                 g.desc,
                 g.offset
@@ -89,15 +89,15 @@ fn print_cli_status() {
     }
 
     let hud = inspect_hud_state();
-    println!("\n▶ Antigravity Desktop 前端包 (app.asar)");
-    println!("  路径: {}", hud.asar_path.display());
-    println!("  版本: {}", if hud.app_version.is_empty() { "-" } else { &hud.app_version });
-    println!("  状态: {}", hud.state.label());
+    println!("\n▶ Пакет интерфейса Antigravity Desktop (app.asar)");
+    println!("  Путь: {}", hud.asar_path.display());
+    println!("  версия: {}", if hud.app_version.is_empty() { "-" } else { &hud.app_version });
+    println!("  Состояние: {}", hud.state.label());
     println!(
-        "  CDP 端口: {}",
+        "  Порт CDP: {}",
         hud.cdp_port
-            .map(|p| format!("127.0.0.1:{} (在线)", p))
-            .unwrap_or_else(|| "未检测到活动端口".to_string())
+            .map(|p| format!("127.0.0.1:{} (в сети)", p))
+            .unwrap_or_else(|| "не обнаружен活动端口".to_string())
     );
     println!();
 }
@@ -105,30 +105,30 @@ fn print_cli_status() {
 fn print_help() {
     println!(
         "\
-AGY-TOOL v2.0 — Antigravity 合规增强中心 (Codemode / Output Guard / 512K Rehydrate) 与工具箱
+AGY-TOOL v2.0 — Центр расширений Antigravity (Codemode / Output Guard / 512K Rehydrate) и набор инструментов
 
-用法:
-  agy-tool.exe                                  # 启动独立轻量高密度 GUI 面板 (默认)
-  agy-tool.exe --status | --inspect             # 只读扫描合规插件、Node 环境、内核与 HUD 状态
-  agy-tool.exe --install-plugins                # 一键安装并启用全部 3 个合规插件 (0 改二进制)
-  agy-tool.exe --uninstall-plugins              # 一键卸载全部合规插件并清理 config.json
-  agy-tool.exe --check-plugins                  # 实机冒烟检测已安装插件的 MCP 握手与 Hook 响应
-  agy-tool.exe --inject-hud                     # 注入底部 Request Review 左侧 HUD (自动清理旧版顶栏)
-  agy-tool.exe --hot-hud                        # 仅通过 CDP 向运行中窗口实时热注入底部 HUD
-  agy-tool.exe --restore-hud                    # 卸载 HUD 并还原官方纯净 app.asar
+Использование:
+  agy-tool.exe                                  # Запустить отдельную компактную графическую панель (по умолчанию)
+  agy-tool.exe --status | --inspect             # 只读扫描合规插件、Node 环境、内核与 HUD Состояние
+  agy-tool.exe --install-plugins                # Установить и включить все 3 плагина (без изменения бинарных файлов)
+  agy-tool.exe --uninstall-plugins              # Удалить все плагины и очистить config.json
+  agy-tool.exe --check-plugins                  # Проверить MCP-рукопожатие и ответы Hook установленных плагинов
+  agy-tool.exe --inject-hud                     # Внедрить HUD слева от Request Review внизу (старую верхнюю панель удалить автоматически)
+  agy-tool.exe --hot-hud                        # Внедрить нижний HUD в работающие окна через CDP без записи на диск
+  agy-tool.exe --restore-hud                    # Удалить HUD и восстановить исходный app.asar
 
-旧版高风险二进制补丁选项 (读取同级 presets/ 目录，备份至 backup/):
-  agy-tool.exe --prompt <preset|restore>        # 应用 presets/ 下的预设目录，或 restore 还原官方原版
-  agy-tool.exe --context <512k|900k|restore>    # 单独切换上下文窗口门禁档位
-  agy-tool.exe --full                           # 解锁 900K 上下文 + 底部 HUD (可配合 --prompt)
-  agy-tool.exe --restore                        # 一键全部恢复官方默认状态"
+Параметры устаревших бинарных патчей повышенного риска (读取同级 presets/ 目录，Резервная копия至 backup/):
+  agy-tool.exe --prompt <preset|restore>        # Применить пресет из presets/ или восстановить оригинал через restore
+  agy-tool.exe --context <512k|900k|restore>    # Отдельно изменить лимит контекстного окна
+  agy-tool.exe --full                           # Разблокировать контекст 900K и внедрить нижний HUD (можно совместить с --prompt)
+  agy-tool.exe --restore                        # 一键全部恢复官方默认Состояние"
     );
 }
 
 fn launch_gui(dump_ui_path: Option<String>) -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("AGY-TOOL v2.0 — Antigravity 合规增强中心与工具箱")
+            .with_title("AGY-TOOL v2.0 — Центр расширений и инструментов Antigravity")
             .with_inner_size([1060.0, 640.0])
             .with_min_inner_size([940.0, 580.0]),
         ..Default::default()
@@ -144,7 +144,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || (args.len() == 1 && args[0] == "--gui") {
         if let Err(e) = launch_gui(None) {
-            eprintln!("GUI 启动失败: {}", e);
+            eprintln!("Не удалось запустить GUI: {}", e);
             std::process::exit(1);
         }
         return;
@@ -220,7 +220,7 @@ fn main() {
                 if let Some(val) = args.get(i) {
                     context_mode = ContextMode::from_cli_str(val);
                     if context_mode.is_none() {
-                        eprintln!("无效的 --context 参数: {}", val);
+                        eprintln!("Недопустимый параметр --context: {}", val);
                         std::process::exit(1);
                     }
                 }
@@ -241,7 +241,7 @@ fn main() {
                 context_mode = ContextMode::from_cli_str(val);
             }
             _ => {
-                eprintln!("未知参数: {} (使用 --help 查看帮助)", a);
+                eprintln!("Неизвестный параметр: {} (справка: --help)", a);
                 std::process::exit(1);
             }
         }
@@ -262,7 +262,7 @@ fn main() {
                 }
             }
             Err(e) => {
-                eprintln!("✖ 安装合规插件失败: {}", e);
+                eprintln!("✖ Не удалось установить плагины: {}", e);
                 std::process::exit(1);
             }
         }
@@ -280,7 +280,7 @@ fn main() {
                 }
             }
             Err(e) => {
-                eprintln!("✖ 卸载合规插件失败: {}", e);
+                eprintln!("✖ Не удалось удалить плагины: {}", e);
                 std::process::exit(1);
             }
         }
@@ -336,7 +336,7 @@ fn main() {
 
     if do_inject_hud {
         if full_recommended && !inspect_hud_state().asar_exists {
-            println!("ℹ 未检测到桌面版客户端 (app.asar)，已跳过桌面状态栏注入。");
+            println!("ℹ не обнаружен桌面版客户端 (app.asar)，已跳过桌面Состояние栏注入。");
         } else {
             match install_composer_hud() {
                 Ok(logs) => {
@@ -345,7 +345,7 @@ fn main() {
                     }
                 }
                 Err(e) => {
-                    eprintln!("✖ HUD 注入失败: {}", e);
+                    eprintln!("✖ Не удалось внедрить HUD: {}", e);
                     std::process::exit(1);
                 }
             }
@@ -355,11 +355,11 @@ fn main() {
     if do_hot_hud {
         match hot_inject_via_cdp() {
             Ok(n) => println!(
-                "⚡ CDP 实时热替换完成，已在 {} 个窗口清理旧版顶栏并挂载底部 Request Review 左侧 HUD。",
+                "⚡ Замена через CDP завершена: в окнах ({}) удалена старая верхняя панель и добавлен нижний HUD слева от Request Review.",
                 n
             ),
             Err(e) => {
-                eprintln!("✖ CDP 热注入失败: {}", e);
+                eprintln!("✖ Не удалось внедрить HUD через CDP: {}", e);
                 std::process::exit(1);
             }
         }
@@ -367,7 +367,7 @@ fn main() {
 
     if do_restore_hud {
         if full_restore && !inspect_hud_state().asar_exists {
-            println!("ℹ 未检测到桌面版客户端 (app.asar)，已跳过 app.asar 还原。");
+            println!("ℹ не обнаружен桌面版客户端 (app.asar)，已跳过 app.asar 还原。");
         } else {
             match restore_stock_asar() {
                 Ok(logs) => {
@@ -376,7 +376,7 @@ fn main() {
                     }
                 }
                 Err(e) => {
-                    eprintln!("✖ 还原 app.asar 失败: {}", e);
+                    eprintln!("✖ Не удалось восстановить app.asar: {}", e);
                     std::process::exit(1);
                 }
             }
