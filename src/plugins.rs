@@ -32,17 +32,17 @@ impl PluginId {
 
     pub fn title(self) -> &'static str {
         match self {
-            PluginId::Codemode => "Codemode 并发沙箱与行为校准",
-            PluginId::OutputGuard => "工具输出防爆折叠 (Output Guard)",
-            PluginId::Rehydrate => "512K 压缩无损回水 (Rehydrate)",
+            PluginId::Codemode => "Параллельная песочница Codemode и калибровка поведения",
+            PluginId::OutputGuard => "Защита от чрезмерно больших выводов инструментов (Output Guard)",
+            PluginId::Rehydrate => "Восстановление контекста после сжатия без потерь до 512K (Rehydrate)",
         }
     }
 
     pub fn subtitle(self) -> &'static str {
         match self {
-            PluginId::Codemode => "Eager 挂载 · read_file / grep / outline / git_diff / 跨会话检索 search_sessions + 行为校准",
-            PluginId::OutputGuard => "ANSI/重复行降噪 + 超36KB/850行落盘折叠 + 自动抽提中间段 Error/Fail 报错 + 编辑语法自检",
-            PluginId::Rehydrate => "PreInvocation 零缓存损耗按需回水：时间线 / /fork 溯源 / 对话 / 规范文档 / 读写文件",
+            PluginId::Codemode => "Подключение Eager · read_file / grep / outline / git_diff / поиск search_sessions между сессиями + калибровка поведения",
+            PluginId::OutputGuard => "Фильтрация ANSI и повторяющихся строк + сохранение и свёртывание вывода свыше 36 KB/850 строк + извлечение ошибок Error/Fail из середины + проверка синтаксиса после редактирования",
+            PluginId::Rehydrate => "Восстановление контекста по запросу без потерь кэша PreInvocation: временная шкала / происхождение /fork / диалог / документация / чтение и запись файлов",
         }
     }
 }
@@ -295,7 +295,7 @@ pub fn inspect_permission_optimization() -> PermissionOptimization {
 pub fn set_permission_optimization(enable_non_ws_gitignore: bool) -> Result<String, String> {
     let p = config_json_path();
     if let Some(parent) = p.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建配置目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Не удалось создать каталог конфигурации: {}", e))?;
     }
     let mut root = read_config_json();
     if !root.is_object() {
@@ -323,22 +323,22 @@ pub fn set_permission_optimization(enable_non_ws_gitignore: bool) -> Result<Stri
         us.remove("allowCascadeAccessGitignoreFiles");
     }
 
-    let out = serde_json::to_string_pretty(&root).map_err(|e| format!("序列化 config.json 失败: {}", e))?;
+    let out = serde_json::to_string_pretty(&root).map_err(|e| format!("Не удалось сериализовать config.json: {}", e))?;
     let tmp = p.with_extension("json.tmp");
-    fs::write(&tmp, out).map_err(|e| format!("写入临时配置失败: {}", e))?;
-    fs::rename(&tmp, &p).map_err(|e| format!("原子更新 config.json 失败: {}", e))?;
+    fs::write(&tmp, out).map_err(|e| format!("Не удалось записать временную конфигурацию: {}", e))?;
+    fs::rename(&tmp, &p).map_err(|e| format!("Не удалось атомарно обновить config.json: {}", e))?;
 
     Ok(if enable_non_ws_gitignore {
-        "✔ 已开启免弹窗预授权 (codemode 白名单 + 允许跨目录与 .gitignore 文件访问)".to_string()
+        "✔ Предварительное разрешение без диалогов включено (список codemode + доступ к каталогам и файлам .gitignore)".to_string()
     } else {
-        "✔ 已关闭跨目录与 .gitignore 免弹窗访问 (保留 codemode 白名单)".to_string()
+        "✔ Доступ к каталогам и .gitignore без диалогов отключён (список codemode сохранён)".to_string()
     })
 }
 
 fn write_config_json_plugin_state(dir_name: &str, enabled: bool) -> Result<(), String> {
     let p = config_json_path();
     if let Some(parent) = p.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建配置目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Не удалось создать каталог конфигурации: {}", e))?;
     }
     let mut root = read_config_json();
     if !root.is_object() {
@@ -360,10 +360,10 @@ fn write_config_json_plugin_state(dir_name: &str, enabled: bool) -> Result<(), S
         ensure_allow_entry(us, CODEMODE_PERMISSION_KEY);
     }
 
-    let out = serde_json::to_string_pretty(&root).map_err(|e| format!("序列化 config.json 失败: {}", e))?;
+    let out = serde_json::to_string_pretty(&root).map_err(|e| format!("Не удалось сериализовать config.json: {}", e))?;
     let tmp = p.with_extension("json.tmp");
-    fs::write(&tmp, out).map_err(|e| format!("写入临时配置失败: {}", e))?;
-    fs::rename(&tmp, &p).map_err(|e| format!("原子更新 config.json 失败: {}", e))?;
+    fs::write(&tmp, out).map_err(|e| format!("Не удалось записать временную конфигурацию: {}", e))?;
+    fs::rename(&tmp, &p).map_err(|e| format!("Не удалось атомарно обновить config.json: {}", e))?;
     Ok(())
 }
 
@@ -378,10 +378,10 @@ fn remove_config_json_plugin_state(dir_name: &str) -> Result<(), String> {
             plugins.remove(dir_name);
         }
     }
-    let out = serde_json::to_string_pretty(&root).map_err(|e| format!("序列化 config.json 失败: {}", e))?;
+    let out = serde_json::to_string_pretty(&root).map_err(|e| format!("Не удалось сериализовать config.json: {}", e))?;
     let tmp = p.with_extension("json.tmp");
-    fs::write(&tmp, out).map_err(|e| format!("写入临时配置失败: {}", e))?;
-    fs::rename(&tmp, &p).map_err(|e| format!("原子更新 config.json 失败: {}", e))?;
+    fs::write(&tmp, out).map_err(|e| format!("Не удалось записать временную конфигурацию: {}", e))?;
+    fs::rename(&tmp, &p).map_err(|e| format!("Не удалось атомарно обновить config.json: {}", e))?;
     Ok(())
 }
 
@@ -453,19 +453,19 @@ pub fn inspect_all_plugins(node: &NodeDetection) -> Vec<PluginInspection> {
 pub fn install_plugin(id: PluginId, node: &NodeDetection) -> Result<Vec<String>, String> {
     let mut logs = Vec::new();
     let install_dir = plugins_root_dir().join(id.dir_name());
-    fs::create_dir_all(&install_dir).map_err(|e| format!("创建插件目录失败: {}", e))?;
+    fs::create_dir_all(&install_dir).map_err(|e| format!("Не удалось создать каталог плагинов: {}", e))?;
 
     for ef in embedded_files(id) {
         let target = install_dir.join(ef.rel_path);
         if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("创建子目录失败: {}", e))?;
+            fs::create_dir_all(parent).map_err(|e| format!("Не удалось создать подкаталог: {}", e))?;
         }
         let body = render_plugin_file(ef.content, ef.rel_path, ef.rewrite_node, node);
-        fs::write(&target, body.as_bytes()).map_err(|e| format!("写入 {} 失败: {}", ef.rel_path, e))?;
+        fs::write(&target, body.as_bytes()).map_err(|e| format!("Не удалось записать {}: {}", ef.rel_path, e))?;
     }
 
     write_config_json_plugin_state(id.dir_name(), true)?;
-    logs.push(format!("✔ 已安装并启用插件 {} -> {}", id.dir_name(), install_dir.display()));
+    logs.push(format!("✔ Плагин {} установлен и включён: {}", id.dir_name(), install_dir.display()));
     Ok(logs)
 }
 
@@ -476,20 +476,20 @@ pub fn toggle_plugin_enabled(id: PluginId, enabled: bool, node: &NodeDetection) 
             return install_plugin(id, node);
         }
         write_config_json_plugin_state(id.dir_name(), true)?;
-        Ok(vec![format!("✔ 已启用插件 {}", id.dir_name())])
+        Ok(vec![format!("✔ Плагин {} включён", id.dir_name())])
     } else {
         write_config_json_plugin_state(id.dir_name(), false)?;
-        Ok(vec![format!("✔ 已停用插件 {}", id.dir_name())])
+        Ok(vec![format!("✔ Плагин {} отключён", id.dir_name())])
     }
 }
 
 pub fn uninstall_plugin(id: PluginId) -> Result<Vec<String>, String> {
     let install_dir = plugins_root_dir().join(id.dir_name());
     if install_dir.exists() {
-        fs::remove_dir_all(&install_dir).map_err(|e| format!("删除插件目录失败: {}", e))?;
+        fs::remove_dir_all(&install_dir).map_err(|e| format!("Не удалось удалить каталог плагина: {}", e))?;
     }
     remove_config_json_plugin_state(id.dir_name())?;
-    Ok(vec![format!("✔ 已彻底卸载插件 {}", id.dir_name())])
+    Ok(vec![format!("✔ Плагин {} полностью удалён", id.dir_name())])
 }
 
 pub fn install_all_plugins(node: &NodeDetection) -> Result<Vec<String>, String> {
@@ -513,7 +513,7 @@ pub fn uninstall_all_plugins() -> Result<Vec<String>, String> {
 
 fn test_mcp_tools_list(node_exe: &str, script_path: &Path) -> Result<Vec<String>, String> {
     if !script_path.exists() {
-        return Err(format!("脚本不存在: {}", script_path.display()));
+        return Err(format!("Скрипт не найден: {}", script_path.display()));
     }
     let mut child = Command::new(node_exe)
         .arg(script_path)
@@ -522,7 +522,7 @@ fn test_mcp_tools_list(node_exe: &str, script_path: &Path) -> Result<Vec<String>
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .map_err(|e| format!("启动 {} 失败: {}", script_path.display(), e))?;
+        .map_err(|e| format!("Не удалось запустить {}: {}", script_path.display(), e))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         let payload = concat!(
@@ -533,7 +533,7 @@ fn test_mcp_tools_list(node_exe: &str, script_path: &Path) -> Result<Vec<String>
         let _ = stdin.flush();
     }
 
-    let output = child.wait_with_output().map_err(|e| format!("等待 MCP 退出失败: {}", e))?;
+    let output = child.wait_with_output().map_err(|e| format!("Ошибка ожидания завершения MCP: {}", e))?;
     let stdout = String::from_utf8_lossy(&output.stdout);
     for line in stdout.lines() {
         if let Ok(v) = serde_json::from_str::<Value>(line) {
@@ -549,12 +549,12 @@ fn test_mcp_tools_list(node_exe: &str, script_path: &Path) -> Result<Vec<String>
         }
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!("未收到 tools/list 响应 (stderr: {})", stderr.trim()))
+    Err(format!("Не получен ответ tools/list (stderr: {})", stderr.trim()))
 }
 
 fn test_hook_empty_stdin(node_exe: &str, script_path: &Path) -> Result<String, String> {
     if !script_path.exists() {
-        return Err(format!("脚本不存在: {}", script_path.display()));
+        return Err(format!("Скрипт не найден: {}", script_path.display()));
     }
     let mut child = Command::new(node_exe)
         .arg(script_path)
@@ -563,15 +563,15 @@ fn test_hook_empty_stdin(node_exe: &str, script_path: &Path) -> Result<String, S
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .map_err(|e| format!("启动 {} 失败: {}", script_path.display(), e))?;
+        .map_err(|e| format!("Не удалось запустить {}: {}", script_path.display(), e))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(b"{}");
         let _ = stdin.flush();
     }
-    let out = child.wait_with_output().map_err(|e| format!("等待 Hook 退出失败: {}", e))?;
+    let out = child.wait_with_output().map_err(|e| format!("Ошибка ожидания завершения Hook: {}", e))?;
     if !out.status.success() {
-        return Err(format!("退出码 {:?}: {}", out.status.code(), String::from_utf8_lossy(&out.stderr)));
+        return Err(format!("Код завершения {:?}: {}", out.status.code(), String::from_utf8_lossy(&out.stderr)));
     }
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
@@ -582,45 +582,45 @@ pub fn run_plugin_smoke_checks(node: &NodeDetection) -> Vec<String> {
     let root = plugins_root_dir();
 
     logs.push(format!(
-        "▶ Node.js 运行时: {} (PATH={}, 版本={})",
+        "▶ Среда Node.js: {} (PATH={}, версия={})",
         exe,
         node.in_path,
-        node.version.as_deref().unwrap_or("未检测到")
+        node.version.as_deref().unwrap_or("не обнаружен")
     ));
 
     if node.version.is_none() {
-        logs.push("✖ 未检测到可用的 Node.js (v18+)，请先安装 Node.js。".to_string());
+        logs.push("✖ не обнаружен可用的 Node.js (v18+)，请先安装 Node.js。".to_string());
         return logs;
     }
 
     let cm_script = root.join("agy-codemode/scripts/codemode-mcp.mjs");
     if cm_script.exists() {
         match test_mcp_tools_list(&exe, &cm_script) {
-            Ok(tools) => logs.push(format!("✔ agy-codemode MCP 握手正常，暴露工具 ({}): {}", tools.len(), tools.join(", "))),
-            Err(e) => logs.push(format!("✖ agy-codemode MCP 检测失败: {}", e)),
+            Ok(tools) => logs.push(format!("✔ Связь MCP с agy-codemode работает; доступные инструменты ({}): {}", tools.len(), tools.join(", "))),
+            Err(e) => logs.push(format!("✖ Проверка MCP agy-codemode завершилась ошибкой: {}", e)),
         }
     } else {
-        logs.push("  - agy-codemode 尚未安装，跳过 MCP 检测".to_string());
+        logs.push("  - agy-codemode не установлен; проверка MCP пропущена".to_string());
     }
 
     let og_script = root.join("agy-output-guard/scripts/output-guard-hook.mjs");
     if og_script.exists() {
         match test_hook_empty_stdin(&exe, &og_script) {
-            Ok(out) => logs.push(format!("✔ agy-output-guard Hook 响应正常: {}", out)),
-            Err(e) => logs.push(format!("✖ agy-output-guard Hook 检测失败: {}", e)),
+            Ok(out) => logs.push(format!("✔ Hook agy-output-guard отвечает: {}", out)),
+            Err(e) => logs.push(format!("✖ Проверка Hook agy-output-guard завершилась ошибкой: {}", e)),
         }
     } else {
-        logs.push("  - agy-output-guard 尚未安装，跳过 Hook 检测".to_string());
+        logs.push("  - agy-output-guard не установлен; проверка Hook пропущена".to_string());
     }
 
     let rh_script = root.join("agy-rehydrate/scripts/rehydrate-hook.mjs");
     if rh_script.exists() {
         match test_hook_empty_stdin(&exe, &rh_script) {
-            Ok(out) => logs.push(format!("✔ agy-rehydrate Hook 响应正常: {}", out)),
-            Err(e) => logs.push(format!("✖ agy-rehydrate Hook 检测失败: {}", e)),
+            Ok(out) => logs.push(format!("✔ Hook agy-rehydrate отвечает: {}", out)),
+            Err(e) => logs.push(format!("✖ Проверка Hook agy-rehydrate завершилась ошибкой: {}", e)),
         }
     } else {
-        logs.push("  - agy-rehydrate 尚未安装，跳过 Hook 检测".to_string());
+        logs.push("  - agy-rehydrate не установлен; проверка Hook пропущена".to_string());
     }
 
     logs
