@@ -56,9 +56,9 @@ pub enum ContextMode {
 impl ContextMode {
     pub fn label(&self) -> &'static str {
         match self {
-            ContextMode::Stock => "官方默认 (256K / 128K)",
-            ContextMode::Unlock512K => "已解锁 512K 上下文",
-            ContextMode::Unlock900K => "已解锁 900K / 1M 上下文",
+            ContextMode::Stock => "Исходный лимит (256K / 128K)",
+            ContextMode::Unlock512K => "Контекст 512K разблокирован",
+            ContextMode::Unlock900K => "Контекст 900K / 1M разблокирован",
         }
     }
 
@@ -84,28 +84,28 @@ pub struct ContextSignature {
 pub const CONTEXT_SIGNATURES: &[ContextSignature] = &[
     ContextSignature {
         id: "cli_main_256k_cap",
-        desc: "CLI/Desktop GetCheckpointConfig 主路径 256K (0x3e800) cmovb 封顶",
+        desc: "Основное ограничение 256K (0x3e800) cmovb в CLI/Desktop GetCheckpointConfig",
         stock_hex: "8b54244c81fa00e80300be00e803000f42f289742450",
         patch_512k_hex: "8b54244c81fa00d00700be00d007000f42f289742450",
         patch_900k_hex: "8b54244c81fa00e8030089d690909090909089742450",
     },
     ContextSignature {
         id: "cli_fallback_256k_cap",
-        desc: "CLI/Desktop GetCheckpointConfig 兜底 256K (0x3e800) 赋值",
+        desc: "Резервное присваивание лимита 256K (0x3e800) в CLI/Desktop GetCheckpointConfig",
         stock_hex: "837a14007f07c7400c00e80300",
         patch_512k_hex: "837a14007f07c7400c00d00700",
         patch_900k_hex: "837a14007f07c7400ca0bb0d00",
     },
     ContextSignature {
         id: "cli_serializer_max_ctx",
-        desc: "CLI/Desktop populateContextWindowMetadata 前端上限显示值",
+        desc: "Отображаемый лимит интерфейса CLI/Desktop populateContextWindowMetadata",
         stock_hex: "4889442470488b8c24a80100008908b830000000",
         patch_512k_hex: "4889442470c70000d0070090909090b830000000",
         patch_900k_hex: "4889442470c70000000f0090909090b830000000",
     },
     ContextSignature {
         id: "ide_main_128k_cap",
-        desc: "IDE GetCheckpointConfig 主路径 128K (0x1f400) cmovb 封顶",
+        desc: "Основное ограничение 128K (0x1f400) cmovb в IDE GetCheckpointConfig",
         stock_hex: "8b4c245429d181f900f40100ba00f401000f42d18954244c",
         patch_512k_hex: "8b4c245429d181f900d00700ba00d007000f42d18954244c",
         patch_900k_hex: "8b4c245429d181f900f4010089ca9090909090908954244c",
@@ -179,12 +179,12 @@ impl BinaryInspection {
 
     pub fn prompt_status_label(&self, matched_preset_name: Option<&str>) -> String {
         if self.modified_slot_count == 0 {
-            "官方原版 (未修改)".to_string()
+            "Исходный вариант (без изменений)".to_string()
         } else if let Some(name) = matched_preset_name {
             name.to_string()
         } else {
             format!(
-                "自定义修改 ({} 项变更 / {} 项清空)",
+                "Пользовательские изменения (изменено: {}, очищено: {})",
                 self.modified_slot_count, self.stripped_slot_count
             )
         }
@@ -192,11 +192,11 @@ impl BinaryInspection {
 
     pub fn prompt_status_short(&self, matched_preset_name: Option<&str>) -> String {
         if self.modified_slot_count == 0 {
-            "官方原版".to_string()
+            "Исходный вариант".to_string()
         } else if let Some(name) = matched_preset_name {
             name.to_string()
         } else {
-            format!("自定义 ({}项已改)", self.modified_slot_count)
+            format!("Пользовательский вариант (изменено: {})", self.modified_slot_count)
         }
     }
 }
@@ -304,12 +304,12 @@ pub fn target_binaries() -> Vec<(String, String, PathBuf)> {
     let mut list = vec![
         (
             "cli".to_string(),
-            "桌面端内核 (language_server.exe)".to_string(),
+            "Языковой сервер Desktop (language_server.exe)".to_string(),
             desktop_path,
         ),
         (
             "standalone".to_string(),
-            "独立版 CLI (agy.exe)".to_string(),
+            "Отдельный CLI (agy.exe)".to_string(),
             standalone_path.clone(),
         ),
     ];
@@ -317,14 +317,14 @@ pub fn target_binaries() -> Vec<(String, String, PathBuf)> {
     if ide_legacy_path.exists() || !ide_hub_path.exists() {
         list.push((
             "ide".to_string(),
-            "IDE 插件内核 (language_server_windows_x64.exe)".to_string(),
+            "Языковой сервер расширения IDE (language_server_windows_x64.exe)".to_string(),
             ide_legacy_path.clone(),
         ));
     }
     if ide_hub_path.exists() && ide_hub_path != standalone_path {
         list.push((
             "ide_hub".to_string(),
-            "IDE 2.6+ 后端 (~/.gemini/bin/agy.exe)".to_string(),
+            "Серверная часть IDE 2.6+ (~/.gemini/bin/agy.exe)".to_string(),
             ide_hub_path,
         ));
     }
@@ -539,7 +539,7 @@ pub fn write_padded_template(
     let encoded = new_text.as_bytes();
     if encoded.len() > slot.data_length {
         return Err(format!(
-            "模板 {} 超出上限: 当前 {}B > 上限 {}B (超出 {}B)",
+            "Шаблон {} превышает лимит: текущий размер {} Б > лимита {} Б (превышение {} Б)",
             display_slot_name(&slot.short_name),
             encoded.len(),
             slot.data_length,
@@ -711,7 +711,7 @@ fn inspect_single_binary(id: String, label: String, path: PathBuf) -> BinaryInsp
             active_slot_bytes: 0,
             slots: Vec::new(),
             context_gates: Vec::new(),
-            error: Some(format!("读取失败: {}", e)),
+            error: Some(format!("Ошибка чтения: {}", e)),
         },
     }
 }
@@ -733,7 +733,7 @@ pub fn apply_prompt_patch_to_buffer(
         };
         if text.len() > cur_slot.data_length {
             return Err(format!(
-                "模板 {} 超出上限: 当前 {}B > 上限 {}B (超出 {}B)",
+                "Шаблон {} превышает лимит: текущий размер {} Б > лимита {} Б (превышение {} Б)",
                 display_slot_name(&key),
                 text.len(),
                 cur_slot.data_length,
@@ -791,12 +791,12 @@ pub fn apply_prompt_patch_to_buffer(
 
     if is_stock {
         Ok(format!(
-            "已将全部 {} 个 .tmpl 槽位还原为 100% 官方原版",
+            "已将全部 {} 个 .tmpl 槽位还原为 100% Исходный вариант",
             cur_templates.len()
         ))
     } else {
         Ok(format!(
-            "已应用预设 [{}]: 清空 {} 槽, 改写 {} 槽",
+            "Применён пресет [{}]: очищено слотов: {}, изменено слотов: {}",
             patch.name, stripped_count, replaced_count
         ))
     }
@@ -868,7 +868,7 @@ pub fn sync_settings_json_context_window(mode: ContextMode) -> Vec<String> {
             }
             if let Ok(serialized) = serde_json::to_string_pretty(&obj) {
                 if fs::write(sp, format!("{}\n", serialized)).is_ok() {
-                    logs.push(format!("已同步配置文件: {}", sp.display()));
+                    logs.push(format!("Файл конфигурации синхронизирован: {}", sp.display()));
                 }
             }
         }
@@ -889,12 +889,12 @@ pub fn execute_patch_operations(
             continue;
         }
         processed_count += 1;
-        logs.push(format!("▶ 正在处理: {} ({})", label, path.display()));
+        logs.push(format!("▶ Обработка: {} ({})", label, path.display()));
         let bak_path = binary_backup_path(&id, &path);
         if !bak_path.exists() {
             if let Some(parent) = bak_path.parent() {
                 fs::create_dir_all(parent)
-                    .map_err(|e| format!("创建备份目录失败 ({}): {}", parent.display(), e))?;
+                    .map_err(|e| format!("Не удалось создать каталог резервных копий ({}): {}", parent.display(), e))?;
             }
             let legacy_bak = PathBuf::from(format!("{}.bak", path.display()));
             let src_for_bak = if legacy_bak.exists() {
@@ -903,14 +903,14 @@ pub fn execute_patch_operations(
                 &path
             };
             fs::copy(src_for_bak, &bak_path)
-                .map_err(|e| format!("创建备份失败 ({}): {}", bak_path.display(), e))?;
-            logs.push(format!("  [BACKUP] 已创建原始备份: {}", bak_path.display()));
+                .map_err(|e| format!("Не удалось создать резервную копию ({}): {}", bak_path.display(), e))?;
+            logs.push(format!("  [BACKUP] Создана исходная резервная копия: {}", bak_path.display()));
         }
 
         let orig_disk_buf =
-            fs::read(&path).map_err(|e| format!("读取目标二进制失败: {}", e))?;
+            fs::read(&path).map_err(|e| format!("Не удалось прочитать целевой бинарный файл: {}", e))?;
         let mut cur_buf = orig_disk_buf.clone();
-        let bak_buf = fs::read(&bak_path).map_err(|e| format!("读取备份二进制失败: {}", e))?;
+        let bak_buf = fs::read(&bak_path).map_err(|e| format!("Не удалось прочитать бинарную резервную копию: {}", e))?;
 
         if let Some(patch) = prompt_patch {
             let msg = apply_prompt_patch_to_buffer(&mut cur_buf, &bak_buf, patch)?;
@@ -925,13 +925,13 @@ pub fn execute_patch_operations(
 
         match write_binary_with_unlock(&path, &orig_disk_buf, &cur_buf) {
             Ok(written_bytes) => logs.push(format!(
-                "  [SUCCESS] 已写入变更 ({} Bytes): {}",
+                "  [SUCCESS] Изменения записаны ({} байт): {}",
                 written_bytes,
                 path.display()
             )),
             Err(e) => {
                 let err_msg = format!(
-                    "  [ERROR] 写入 {} 失败: {}",
+                    "  [ERROR] Не удалось записать {}: {}",
                     path.file_name().unwrap_or_default().to_string_lossy(),
                     e
                 );
@@ -943,7 +943,7 @@ pub fn execute_patch_operations(
 
     if processed_count == 0 {
         return Err(
-            "未检测到任何已安装的 Antigravity 内核文件（已检查桌面端 language_server.exe、独立版 %LOCALAPPDATA%\\agy\\bin\\agy.exe 及 IDE 端）".to_string()
+            "Не найдены установленные бинарные файлы Antigravity (проверены Desktop language_server.exe, CLI %LOCALAPPDATA%\\agy\\bin\\agy.exe и IDE)".to_string()
         );
     }
 
@@ -1078,12 +1078,12 @@ pub fn kill_language_servers() -> Vec<String> {
             .output()
         {
             if out.status.success() {
-                logs.push(format!("已终止进程: {}", img));
+                logs.push(format!("Процесс завершён: {}", img));
             }
         }
     }
     if logs.is_empty() {
-        logs.push("当前无运行中的 language_server 进程".to_string());
+        logs.push("Нет работающих процессов language_server".to_string());
     }
     logs
 }
