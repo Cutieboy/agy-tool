@@ -25,7 +25,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 // ============================================================================
-// 日间浅色主题调色板（避免纯白 #FFF 刺眼眩光与纯黑 #000）
+// Палитра светлой темы (без ослепительно-белого и абсолютно чёрного цветов)
 // ============================================================================
 const BG_APP: Color32 = Color32::from_rgb(243, 245, 249);
 const BG_PANEL: Color32 = Color32::from_rgb(252, 253, 255);
@@ -109,7 +109,7 @@ impl AgyToolApp {
             bak_path: PathBuf::new(),
             asar_exists: true,
             bak_exists: false,
-            app_version: "扫描中…".to_string(),
+            app_version: "Сканирование…".to_string(),
             state: HudInstallState::Stock,
             cdp_port: None,
             error: None,
@@ -136,7 +136,7 @@ impl AgyToolApp {
             hud_show_ctx_text: false,
             logs: Vec::new(),
             busy: true,
-            busy_label: "正在后台扫描合规插件与本机环境…".to_string(),
+            busy_label: "Выполняется фоновое сканирование плагинов и системы…".to_string(),
             dump_ui_path,
             frame_count: 0,
             tx,
@@ -156,7 +156,7 @@ impl AgyToolApp {
             app.apply_full_state(binaries, presets, hud, proc_status, plugins, perm_opt, node, true);
             app.busy = false;
             app.busy_label.clear();
-            app.append_log("已扫描 Antigravity 合规插件目录、Node.js 与内核状态。");
+            app.append_log("Проверены каталог плагинов Antigravity, Node.js и состояние языкового сервера.");
         } else {
             app.spawn_refresh(cc.egui_ctx.clone(), true);
         }
@@ -221,7 +221,7 @@ impl AgyToolApp {
 
     fn spawn_refresh(&mut self, egui_ctx: egui::Context, init_select: bool) {
         self.busy = true;
-        self.busy_label = "正在后台刷新状态…".to_string();
+        self.busy_label = "Обновление состояния…".to_string();
         let tx = self.tx.clone();
         std::thread::spawn(move || {
             let binaries = inspect_all_binaries();
@@ -243,7 +243,7 @@ impl AgyToolApp {
             });
             if init_select {
                 let _ = tx.send(WorkerEvent::Log(
-                    "✔ 已完成合规插件、Node.js 与内核状态扫描。".to_string(),
+                    "✔ Сканирование плагинов, Node.js и языкового сервера завершено.".to_string(),
                 ));
             }
             let _ = tx.send(WorkerEvent::TaskFinished);
@@ -305,9 +305,9 @@ impl AgyToolApp {
 
     fn run_install_all_plugins_async(&mut self, egui_ctx: egui::Context) {
         let node = self.node_info.clone();
-        self.spawn_task(egui_ctx, "正在部署并自检 3 个合规插件…", move |tx| {
+        self.spawn_task(egui_ctx, "Установка и проверка трёх плагинов…", move |tx| {
             let _ = tx.send(WorkerEvent::Log(
-                "=== 部署全部 3 个官方合规插件 (0 改二进制) ===".to_string(),
+                "=== Установка трёх официальных плагинов (без изменения бинарных файлов) ===".to_string(),
             ));
             match install_all_plugins(&node) {
                 Ok(lines) => {
@@ -316,7 +316,7 @@ impl AgyToolApp {
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(WorkerEvent::Log(format!("[错误] 安装插件失败: {}", e)));
+                    let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось установить плагин: {}", e)));
                     return;
                 }
             }
@@ -328,8 +328,8 @@ impl AgyToolApp {
 
     fn run_smoke_check_async(&mut self, egui_ctx: egui::Context) {
         let node = self.node_info.clone();
-        self.spawn_task(egui_ctx, "正在实机冒烟测试插件 MCP 与 Hook…", move |tx| {
-            let _ = tx.send(WorkerEvent::Log("=== 执行合规插件实机冒烟检测 ===".to_string()));
+        self.spawn_task(egui_ctx, "Проверка работы MCP и Hook…", move |tx| {
+            let _ = tx.send(WorkerEvent::Log("=== Проверка плагинов в реальной среде ===".to_string()));
             for l in run_plugin_smoke_checks(&node) {
                 let _ = tx.send(WorkerEvent::Log(l));
             }
@@ -337,8 +337,8 @@ impl AgyToolApp {
     }
 
     fn run_uninstall_all_plugins_async(&mut self, egui_ctx: egui::Context) {
-        self.spawn_task(egui_ctx, "正在卸载全部合规插件…", move |tx| {
-            let _ = tx.send(WorkerEvent::Log("=== 卸载全部合规插件 ===".to_string()));
+        self.spawn_task(egui_ctx, "Удаление всех плагинов…", move |tx| {
+            let _ = tx.send(WorkerEvent::Log("=== Удаление всех плагинов ===".to_string()));
             match uninstall_all_plugins() {
                 Ok(lines) => {
                     for l in lines {
@@ -346,7 +346,7 @@ impl AgyToolApp {
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(WorkerEvent::Log(format!("[错误] 卸载失败: {}", e)));
+                    let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось удалить: {}", e)));
                 }
             }
         });
@@ -358,7 +358,7 @@ impl AgyToolApp {
         prompt: Option<PromptPatch>,
         ctx_mode: Option<ContextMode>,
     ) {
-        self.spawn_task(egui_ctx, "正在后台写入内核补丁…", move |tx| {
+        self.spawn_task(egui_ctx, "Применение патча языкового сервера…", move |tx| {
             match execute_patch_operations(prompt.as_ref(), ctx_mode) {
                 Ok(lines) => {
                     for l in lines {
@@ -366,7 +366,7 @@ impl AgyToolApp {
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(WorkerEvent::Log(format!("[错误] 修改失败: {}", e)));
+                    let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось внести изменения: {}", e)));
                 }
             }
         });
@@ -386,7 +386,7 @@ impl AgyToolApp {
         self.selected_context_mode = ContextMode::Unlock900K;
         let prompt_patch = self.selected_prompt_patch();
 
-        self.spawn_task(egui_ctx, "正在后台应用旧版推荐补丁…", move |tx| {
+        self.spawn_task(egui_ctx, "Применение рекомендуемых настроек старой версии…", move |tx| {
             match execute_patch_operations(prompt_patch.as_ref(), Some(ContextMode::Unlock900K)) {
                 Ok(lines) => {
                     for l in lines {
@@ -394,7 +394,7 @@ impl AgyToolApp {
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(WorkerEvent::Log(format!("[错误] 内核修改失败: {}", e)));
+                    let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось изменить языковой сервер: {}", e)));
                 }
             }
             if inspect_hud_state().asar_exists {
@@ -405,12 +405,12 @@ impl AgyToolApp {
                         }
                     }
                     Err(e) => {
-                        let _ = tx.send(WorkerEvent::Log(format!("[错误] 状态栏注入失败: {}", e)));
+                        let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось внедрить панель состояния: {}", e)));
                     }
                 }
             } else {
                 let _ = tx.send(WorkerEvent::Log(
-                    "  [HUD] 未检测到桌面客户端 (app.asar)，已跳过桌面状态栏注入".to_string(),
+                    "  [HUD] Настольный клиент (app.asar) не найден; внедрение панели пропущено".to_string(),
                 ));
             }
         });
@@ -418,9 +418,9 @@ impl AgyToolApp {
 
     fn run_full_restore_async(&mut self, egui_ctx: egui::Context) {
         self.selected_preset_idx = None;
-        self.spawn_task(egui_ctx, "正在后台恢复官方默认设置…", move |tx| {
+        self.spawn_task(egui_ctx, "Восстановление исходных настроек…", move |tx| {
             let _ = tx.send(WorkerEvent::Log(
-                "=== 开始恢复官方默认设置 (还原提示词、上下文上限与 app.asar) ===".to_string(),
+                "=== Восстановление исходных настроек (системные подсказки, лимит контекста и app.asar) ===".to_string(),
             ));
             let restore_patch = PromptPatch::stock();
             match execute_patch_operations(Some(&restore_patch), Some(ContextMode::Stock)) {
@@ -430,7 +430,7 @@ impl AgyToolApp {
                     }
                 }
                 Err(e) => {
-                    let _ = tx.send(WorkerEvent::Log(format!("[错误] 还原失败: {}", e)));
+                    let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось восстановить: {}", e)));
                 }
             }
             if inspect_hud_state().asar_exists {
@@ -441,12 +441,12 @@ impl AgyToolApp {
                         }
                     }
                     Err(e) => {
-                        let _ = tx.send(WorkerEvent::Log(format!("[错误] 还原 app.asar 失败: {}", e)));
+                        let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось восстановить app.asar: {}", e)));
                     }
                 }
             } else {
                 let _ = tx.send(WorkerEvent::Log(
-                    "  [HUD] 未检测到桌面客户端 (app.asar)，已跳过 app.asar 还原".to_string(),
+                    "  [HUD] Настольный клиент (app.asar) не найден; восстановление пропущено".to_string(),
                 ));
             }
         });
@@ -551,7 +551,7 @@ impl eframe::App for AgyToolApp {
             self.spawn_light_tick(ctx.clone());
         }
 
-        // 1. 顶部主标题与工作区切换栏
+        // 1. Главный заголовок и переключение рабочих разделов
         egui::TopBottomPanel::top("top_header")
             .frame(
                 egui::Frame::none()
@@ -568,7 +568,7 @@ impl eframe::App for AgyToolApp {
                             .color(ACCENT_BLUE),
                     );
                     ui.label(
-                        RichText::new("Antigravity 合规增强中心与工具箱")
+                        RichText::new("Центр расширений и инструментов Antigravity")
                             .size(12.0)
                             .color(FG_SUB),
                     );
@@ -579,7 +579,7 @@ impl eframe::App for AgyToolApp {
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let refresh_btn = egui::Button::new(
-                            RichText::new("↻ 刷新状态").size(11.5).color(FG_MAIN),
+                            RichText::new("↻ Обновить состояние").size(11.5).color(FG_MAIN),
                         )
                         .fill(BG_SUBTLE)
                         .rounding(Rounding::same(5.0))
@@ -594,7 +594,7 @@ impl eframe::App for AgyToolApp {
                             &if let Some(p) = self.hud.cdp_port {
                                 format!("调试端口 127.0.0.1:{}", p)
                             } else {
-                                "客户端未连接".to_string()
+                                "Клиент не подключён".to_string()
                             },
                             if self.hud.cdp_port.is_some() {
                                 ACCENT_GREEN
@@ -606,9 +606,9 @@ impl eframe::App for AgyToolApp {
                         draw_badge(
                             ui,
                             if self.proc_status.language_server_running {
-                                "内核运行中"
+                                "Языковой сервер запущен"
                             } else {
-                                "内核未运行"
+                                "Языковой сервер не запущен"
                             },
                             if self.proc_status.language_server_running {
                                 ACCENT_BLUE
@@ -627,7 +627,7 @@ impl eframe::App for AgyToolApp {
                     let tab2_active = self.active_tab == MainTab::LegacyBinaryPatch;
 
                     let t1_btn = egui::Button::new(
-                        RichText::new("✦ 合规插件中心 (0 改二进制 · 推荐)")
+                        RichText::new("✦ Центр плагинов (без изменения бинарных файлов · рекомендуется)")
                             .size(12.0)
                             .strong()
                             .color(if tab1_active {
@@ -648,7 +648,7 @@ impl eframe::App for AgyToolApp {
                     }
 
                     let t2_btn = egui::Button::new(
-                        RichText::new("⚠ 旧版高风险区 (presets 提示词 / 上下文)")
+                        RichText::new("⚠ Устаревший раздел повышенного риска (подсказки / контекст presets)")
                             .size(11.5)
                             .strong()
                             .color(if tab2_active {
@@ -681,7 +681,7 @@ impl eframe::App for AgyToolApp {
                             self.plugins.iter().filter(|p| p.installed && p.enabled).count();
                         draw_badge(
                             ui,
-                            &format!("合规插件已启用 {}/{}", active_cnt, PluginId::ALL.len()),
+                            &format!("Включено плагинов: {}/{}", active_cnt, PluginId::ALL.len()),
                             if active_cnt == PluginId::ALL.len() {
                                 ACCENT_GREEN
                             } else if active_cnt > 0 {
@@ -691,7 +691,7 @@ impl eframe::App for AgyToolApp {
                             },
                         );
 
-                        let node_ver = self.node_info.version.as_deref().unwrap_or("未检测到");
+                        let node_ver = self.node_info.version.as_deref().unwrap_or("не обнаружен");
                         draw_badge(
                             ui,
                             &format!("Node {}", node_ver),
@@ -705,7 +705,7 @@ impl eframe::App for AgyToolApp {
                 });
             });
 
-        // 2. 底部操作日志栏
+        // 2. Нижняя панель журнала операций
         egui::TopBottomPanel::bottom("bottom_logs")
             .resizable(true)
             .default_height(136.0)
@@ -719,14 +719,14 @@ impl eframe::App for AgyToolApp {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("操作日志")
+                        RichText::new("Журнал операций")
                             .size(11.0)
                             .strong()
                             .color(FG_MUTED),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
-                            .small_button(RichText::new("清空").size(10.5).color(FG_SUB))
+                            .small_button(RichText::new("Очистить").size(10.5).color(FG_SUB))
                             .clicked()
                         {
                             self.logs.clear();
@@ -765,7 +765,7 @@ impl eframe::App for AgyToolApp {
                     });
             });
 
-        // 3. 中央主面板
+        // 3. Центральная панель
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::none()
@@ -793,7 +793,7 @@ impl AgyToolApp {
         panel_card().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("官方标准插件体系 (~/.gemini/config/plugins/)")
+                    RichText::new("Официальная система плагинов (~/.gemini/config/plugins/)")
                         .size(12.5)
                         .strong()
                         .color(FG_MAIN),
@@ -803,13 +803,13 @@ impl AgyToolApp {
                 if ui
                     .checkbox(
                         &mut non_ws,
-                        RichText::new("免弹窗预授权 (codemode + 跨目录/.gitignore)")
+                        RichText::new("Предварительное разрешение без диалогов (codemode + доступ к каталогам/.gitignore)")
                             .size(11.0)
                             .color(FG_SUB),
                     )
                     .changed()
                 {
-                    self.spawn_task(egui_ctx.clone(), "正在更新 config.json 权限设置…", move |tx| {
+                    self.spawn_task(egui_ctx.clone(), "Обновление разрешений config.json…", move |tx| {
                         match set_permission_optimization(non_ws) {
                             Ok(m) => {
                                 let _ = tx.send(WorkerEvent::Log(m));
@@ -822,7 +822,7 @@ impl AgyToolApp {
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let uninst_all = egui::Button::new(
-                        RichText::new("全部卸载").size(11.5).color(ACCENT_RED),
+                        RichText::new("Удалить все").size(11.5).color(ACCENT_RED),
                     )
                     .fill(BG_SUBTLE)
                     .rounding(Rounding::same(5.0))
@@ -836,7 +836,7 @@ impl AgyToolApp {
                     }
 
                     let check_btn = egui::Button::new(
-                        RichText::new("实机冒烟自检").size(11.5).color(ACCENT_INDIGO),
+                        RichText::new("Проверить работу").size(11.5).color(ACCENT_INDIGO),
                     )
                     .fill(Color32::from_rgba_unmultiplied(79, 70, 229, 14))
                     .rounding(Rounding::same(5.0))
@@ -847,7 +847,7 @@ impl AgyToolApp {
                     }
 
                     let install_all = egui::Button::new(
-                        RichText::new("一键部署并启用全部 3 个插件")
+                        RichText::new("Установить и включить все 3 плагина")
                             .size(11.5)
                             .strong()
                             .color(Color32::from_rgb(250, 252, 255)),
@@ -877,7 +877,7 @@ impl AgyToolApp {
 
         ui.add_space(8.0);
 
-        // 下方通栏：桌面端输入框状态栏 (HUD) 控制卡片
+        // 下方通栏：Панель состояния поля ввода (HUD) 控制卡片
         self.render_section_04_hud(ui, egui_ctx);
     }
 
@@ -916,13 +916,13 @@ impl AgyToolApp {
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let (badge_txt, badge_col) = if !p.installed {
-                            ("未安装", FG_MUTED)
+                            ("Не установлен", FG_MUTED)
                         } else if !p.files_match {
-                            ("需更新", ACCENT_AMBER)
+                            ("Требуется обновление", ACCENT_AMBER)
                         } else if p.enabled {
-                            ("已启用", ACCENT_GREEN)
+                            ("Включён", ACCENT_GREEN)
                         } else {
-                            ("已停用", ACCENT_AMBER)
+                            ("Отключён", ACCENT_AMBER)
                         };
                         draw_badge(ui, badge_txt, badge_col);
                     });
@@ -941,7 +941,7 @@ impl AgyToolApp {
                 ui.label(
                     RichText::new(match p.id {
                         PluginId::Codemode => "MCP: codemode (eager: true) · Rules: AGENTS.md",
-                        PluginId::OutputGuard => "Hook: PostToolUse (智能报错雷达 + 转存 + 语法自检)",
+                        PluginId::OutputGuard => "Hook: PostToolUse (обнаружение ошибок + сохранение вывода + проверка синтаксиса)",
                         PluginId::Rehydrate => "来源: https://agy-rehydrate.pages.dev/",
                     })
                     .font(FontId::new(10.0, FontFamily::Monospace))
@@ -953,7 +953,7 @@ impl AgyToolApp {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if p.installed {
                             let del_btn = egui::Button::new(
-                                RichText::new("卸载").size(11.0).color(FG_SUB),
+                                RichText::new("Удалить").size(11.0).color(FG_SUB),
                             )
                             .fill(BG_SUBTLE)
                             .rounding(Rounding::same(4.0))
@@ -961,7 +961,7 @@ impl AgyToolApp {
                             .min_size(Vec2::new(46.0, 24.0));
                             if ui.add_enabled(!self.busy, del_btn).clicked() {
                                 let pid = p.id;
-                                self.spawn_task(egui_ctx.clone(), "正在卸载插件…", move |tx| {
+                                self.spawn_task(egui_ctx.clone(), "正在Удалить插件…", move |tx| {
                                     match uninstall_plugin(pid) {
                                         Ok(lines) => {
                                             for l in lines {
@@ -978,7 +978,7 @@ impl AgyToolApp {
 
                         if p.installed && !p.files_match {
                             let upd_btn = egui::Button::new(
-                                RichText::new("更新").size(11.0).color(ACCENT_AMBER),
+                                RichText::new("Обновить").size(11.0).color(ACCENT_AMBER),
                             )
                             .fill(Color32::from_rgba_unmultiplied(217, 119, 6, 16))
                             .rounding(Rounding::same(4.0))
@@ -987,7 +987,7 @@ impl AgyToolApp {
                             if ui.add_enabled(!self.busy, upd_btn).clicked() {
                                 let pid = p.id;
                                 let node_c = node.clone();
-                                self.spawn_task(egui_ctx.clone(), "正在更新插件文件…", move |tx| {
+                                self.spawn_task(egui_ctx.clone(), "正在Обновить插件文件…", move |tx| {
                                     match install_plugin(pid, &node_c) {
                                         Ok(lines) => {
                                             for l in lines {
@@ -1003,11 +1003,11 @@ impl AgyToolApp {
                         }
 
                         let (act_txt, act_fill, act_fg) = if !p.installed {
-                            ("安装并启用", ACCENT_BLUE, Color32::from_rgb(250, 252, 255))
+                            ("Установить и включить", ACCENT_BLUE, Color32::from_rgb(250, 252, 255))
                         } else if p.enabled {
-                            ("停用", BG_SUBTLE, ACCENT_AMBER)
+                            ("Отключить", BG_SUBTLE, ACCENT_AMBER)
                         } else {
-                            ("启用", ACCENT_GREEN, Color32::from_rgb(250, 252, 255))
+                            ("Включить", ACCENT_GREEN, Color32::from_rgb(250, 252, 255))
                         };
 
                         let toggle_btn = egui::Button::new(
@@ -1030,7 +1030,7 @@ impl AgyToolApp {
                             let was_installed = p.installed;
                             let next_en = !p.enabled;
                             let node_c = node.clone();
-                            self.spawn_task(egui_ctx.clone(), "正在切换插件状态…", move |tx| {
+                            self.spawn_task(egui_ctx.clone(), "Изменение состояния плагина…", move |tx| {
                                 let res = if !was_installed {
                                     install_plugin(pid, &node_c)
                                 } else {
@@ -1066,7 +1066,7 @@ impl AgyToolApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("⚠ 高风险进阶操作：修改 .exe 二进制提示词与上下文门禁可能触发风控或随更新失效。新版 agy 已原生支持 512K，推荐仅使用「合规插件中心」。")
+                        RichText::new("⚠ 高风险进阶操作：修改 .exe 二进制Системная подсказка与Контекст门禁可能触发风控或随Обновить失效。新版 agy 已原生支持 512K，推荐仅使用「合规插件中心」。")
                             .size(11.5)
                             .color(ACCENT_AMBER),
                     );
@@ -1074,7 +1074,7 @@ impl AgyToolApp {
                         if ui
                             .add_enabled(
                                 !self.busy,
-                                egui::Button::new(RichText::new("全部还原官方默认").size(11.0).color(FG_SUB))
+                                egui::Button::new(RichText::new("Восстановить исходные настройки").size(11.0).color(FG_SUB))
                                     .fill(BG_PANEL)
                                     .rounding(Rounding::same(5.0))
                                     .stroke(Stroke::new(1.0_f32, BORDER_LINE)),
@@ -1087,7 +1087,7 @@ impl AgyToolApp {
                             .add_enabled(
                                 !self.busy,
                                 egui::Button::new(
-                                    RichText::new("一键应用选中配置")
+                                    RichText::new("Применить выбранную конфигурацию")
                                         .size(11.0)
                                         .color(Color32::from_rgb(250, 252, 255)),
                                 )
@@ -1102,13 +1102,13 @@ impl AgyToolApp {
                             && ui
                                 .add_enabled(
                                     !self.busy,
-                                    egui::Button::new(RichText::new("停止内核释放锁").size(11.0).color(ACCENT_RED))
+                                    egui::Button::new(RichText::new("Остановить языковой сервер и снять блокировку").size(11.0).color(ACCENT_RED))
                                         .fill(BG_PANEL)
                                         .rounding(Rounding::same(5.0)),
                                 )
                                 .clicked()
                         {
-                            self.spawn_task(egui_ctx.clone(), "正在停止内核进程…", |tx| {
+                            self.spawn_task(egui_ctx.clone(), "Остановка процесса языкового сервера…", |tx| {
                                 for l in kill_language_servers() {
                                     let _ = tx.send(WorkerEvent::Log(l));
                                 }
@@ -1132,16 +1132,16 @@ impl AgyToolApp {
         panel_card().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("1. 目标内核文件与提示词模板分布")
+                    RichText::new("1. Файлы языкового сервера и расположение шаблонов подсказок")
                         .size(12.0)
                         .strong()
                         .color(FG_MAIN),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let toggle_txt = if self.show_slot_table {
-                        "[-] 收起模板列表"
+                        "[-] Скрыть список шаблонов"
                     } else {
-                        "[+] 查看全部模板明细"
+                        "[+] Показать все шаблоны"
                     };
                     if ui
                         .add(
@@ -1162,7 +1162,7 @@ impl AgyToolApp {
 
             if self.binaries.is_empty() {
                 ui.label(
-                    RichText::new("正在后台读取内核文件，请稍候…")
+                    RichText::new("Чтение файлов языкового сервера…")
                         .size(11.5)
                         .color(FG_MUTED),
                 );
@@ -1210,7 +1210,7 @@ impl AgyToolApp {
 
                             if !bin.exists {
                                 ui.label(
-                                    RichText::new("未安装该端程序").size(11.0).color(FG_MUTED),
+                                    RichText::new("Не установлен该端程序").size(11.0).color(FG_MUTED),
                                 );
                                 return;
                             }
@@ -1218,9 +1218,9 @@ impl AgyToolApp {
                             ui.add_space(3.0);
                             let ctx_mode = bin.effective_context_mode();
                             let ctx_short = match ctx_mode {
-                                ContextMode::Stock => "256K/128K 默认",
-                                ContextMode::Unlock512K => "512K 已解锁",
-                                ContextMode::Unlock900K => "900K/1M 已解锁",
+                                ContextMode::Stock => "256K/128K (по умолчанию)",
+                                ContextMode::Unlock512K => "512K разблокировано",
+                                ContextMode::Unlock900K => "900K/1M разблокировано",
                             };
                             let saved_chars = bin
                                 .total_slot_capacity
@@ -1230,13 +1230,13 @@ impl AgyToolApp {
                                 ui.spacing_mut().item_spacing.x = 6.0;
                                 draw_kv_tag(
                                     ui,
-                                    "提示词",
+                                    "Системная подсказка",
                                     &prompt_st,
                                     if bin.is_prompt_stock() { FG_SUB } else { ACCENT_BLUE },
                                 );
                                 draw_kv_tag(
                                     ui,
-                                    "上下文",
+                                    "Контекст",
                                     ctx_short,
                                     match ctx_mode {
                                         ContextMode::Stock => FG_SUB,
@@ -1246,7 +1246,7 @@ impl AgyToolApp {
                                 );
                                 draw_kv_tag(
                                     ui,
-                                    "字数",
+                                    "Количество символов",
                                     &if saved_chars > 0 {
                                         format!(
                                             "{} (减 {})",
@@ -1301,14 +1301,14 @@ impl AgyToolApp {
         panel_card().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("2. 系统提示词修改 (presets 预设目录)")
+                    RichText::new("2. 系统Системная подсказка修改 (presets 预设目录)")
                         .size(12.0)
                         .strong()
                         .color(FG_MAIN),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(
-                        RichText::new("保留身份校验区与 19 个原生工具")
+                        RichText::new("Сохранить блок проверки идентичности и все 19 встроенных инструментов")
                             .size(10.5)
                             .color(FG_MUTED),
                     );
@@ -1325,7 +1325,7 @@ impl AgyToolApp {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
-                            RichText::new("未找到 presets 预设目录（请将 presets 文件夹放在 agy-tool.exe 同级目录）")
+                            RichText::new("Каталог presets не найден (поместите папку presets рядом с agy-tool.exe)")
                                 .size(11.0)
                                 .color(ACCENT_AMBER),
                         );
@@ -1341,7 +1341,7 @@ impl AgyToolApp {
                 let (char_badge, badge_col) = if let Some(ref err) = overflow_err {
                     (err.clone(), ACCENT_RED)
                 } else if remain_chars == 0 {
-                    ("读取中…".to_string(), ACCENT_BLUE)
+                    ("Чтение…".to_string(), ACCENT_BLUE)
                 } else {
                     (
                         format!(
@@ -1372,7 +1372,7 @@ impl AgyToolApp {
             let stock_selected = self.selected_preset_idx.is_none();
             let (stock_chars, _, _) = self.calc_preset_char_stats(None);
             let stock_badge = if stock_chars == 0 {
-                "读取中…".to_string()
+                "Чтение…".to_string()
             } else {
                 format!("共 {} 字 · 原版", fmt_int(stock_chars))
             };
@@ -1380,9 +1380,9 @@ impl AgyToolApp {
                 ui,
                 ("prompt_opt", 9999),
                 stock_selected,
-                "官方原版 (不修改)",
+                "Оригинал (без изменений)",
                 &stock_badge,
-                "从 backup/ 备份还原全部官方默认提示词模板",
+                "从 backup/ 备份还原全部官方默认Системная подсказка模板",
                 ACCENT_BLUE,
                 FG_MUTED,
             ) {
@@ -1395,11 +1395,11 @@ impl AgyToolApp {
             let (_, _, sel_overflow) = self.calc_preset_char_stats(selected_preset);
             let target_label = selected_preset
                 .map(|p| p.name.as_str())
-                .unwrap_or("官方原版");
+                .unwrap_or("Оригинал");
 
             ui.add_space(4.0);
             let apply_btn = egui::Button::new(
-                RichText::new(format!("应用选中的提示词: {}", target_label))
+                RichText::new(format!("应用选中的Системная подсказка: {}", target_label))
                     .size(12.0)
                     .strong()
                     .color(Color32::from_rgb(250, 252, 255)),
@@ -1424,14 +1424,14 @@ impl AgyToolApp {
         panel_card().show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("3. 二进制上下文门禁修改")
+                    RichText::new("3. 二进制Контекст门禁修改")
                         .size(12.0)
                         .strong()
                         .color(FG_MAIN),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(
-                        RichText::new("仅针对尚未原生开放 512K 的旧版内核")
+                        RichText::new("Только для старых версий языкового сервера без штатной поддержки 512K")
                             .size(10.5)
                             .color(FG_MUTED),
                     );
@@ -1442,23 +1442,23 @@ impl AgyToolApp {
             let modes = [
                 (
                     ContextMode::Unlock900K,
-                    "解锁 900K / 1M 上下文",
-                    "上限 983,040 token",
-                    "解除旧版内核 256K(桌面端) / 128K(IDE) 封顶并同步前端显示为 983,040",
+                    "解锁 900K / 1M Контекст",
+                    "Лимит: 983 040 токенов",
+                    "Снять ограничения старой версии: 256K (Desktop) / 128K (IDE) и установить отображаемый лимит 983 040",
                     ACCENT_GREEN,
                 ),
                 (
                     ContextMode::Unlock512K,
-                    "解锁 512K 上下文",
-                    "上限 512,000 token",
-                    "将旧版内核压缩阈值与前端显示上限同步提升至 512,000",
+                    "解锁 512K Контекст",
+                    "Лимит: 512 000 токенов",
+                    "Увеличить порог сжатия и отображаемый лимит старой версии до 512 000",
                     ACCENT_AMBER,
                 ),
                 (
                     ContextMode::Stock,
-                    "恢复官方默认上限",
-                    "默认原版",
-                    "从 backup/ 备份还原默认上下文阈值，并移除配置文件中的自定义窗口项",
+                    "Восстановить исходный лимит",
+                    "Исходное значение",
+                    "从 backup/ 备份还原默认Контекст阈值，并移除配置文件中的自定义窗口项",
                     FG_MUTED,
                 ),
             ];
@@ -1483,7 +1483,7 @@ impl AgyToolApp {
             ui.add_space(3.0);
             let apply_ctx_btn = egui::Button::new(
                 RichText::new(format!(
-                    "应用选中的上下文上限: {}",
+                    "应用选中的Контекст上限: {}",
                     self.selected_context_mode.label()
                 ))
                 .size(12.0)
@@ -1506,7 +1506,7 @@ impl AgyToolApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("桌面端输入框状态栏 (HUD)")
+                    RichText::new("Панель состояния поля ввода (HUD)")
                         .size(12.0)
                         .strong()
                         .color(FG_MAIN),
@@ -1514,13 +1514,13 @@ impl AgyToolApp {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let (short_st, state_color) = match self.hud.state {
                         HudInstallState::AgyComposerHudInstalled => {
-                            ("已注入底部状态栏", ACCENT_GREEN)
+                            ("Нижняя панель внедрена", ACCENT_GREEN)
                         }
                         HudInstallState::LegacyTopBarInstalled => {
-                            ("检测到旧版顶栏插件", ACCENT_AMBER)
+                            ("Обнаружен старый плагин верхней панели", ACCENT_AMBER)
                         }
-                        HudInstallState::Stock => ("未注入", FG_MUTED),
-                        HudInstallState::NotFound => ("未找到 app.asar", ACCENT_RED),
+                        HudInstallState::Stock => ("Не внедрено", FG_MUTED),
+                        HudInstallState::NotFound => ("app.asar не найден", ACCENT_RED),
                     };
                     draw_badge(ui, short_st, state_color);
                 });
@@ -1529,7 +1529,7 @@ impl AgyToolApp {
             ui.add_space(4.0);
             ui.label(
                 RichText::new(format!(
-                    "客户端版本: v{}  |  位置: 输入框 Request Review 按钮左侧",
+                    "Версия клиента: v{} | Расположение: слева от кнопки Request Review",
                     if self.hud.app_version.is_empty() {
                         "-"
                     } else {
@@ -1543,7 +1543,7 @@ impl AgyToolApp {
             if ui
                 .checkbox(
                     &mut self.hud_show_ctx_text,
-                    RichText::new("默认在圆圈旁显示上下文数值")
+                    RichText::new("默认在圆圈旁显示Контекст数值")
                         .size(11.0)
                         .color(FG_MAIN),
                 )
@@ -1555,13 +1555,13 @@ impl AgyToolApp {
                     match set_hud_ctx_text_via_cdp(show) {
                         Ok(n) if n > 0 => {
                             let _ = tx.send(WorkerEvent::Log(format!(
-                                "已切换圆圈旁上下文数值显示: {}",
-                                if show { "开启" } else { "关闭 (仅显示圆圈)" }
+                                "已切换圆圈旁Контекст数值显示: {}",
+                                if show { "Включено" } else { "Выключено (только индикатор)" }
                             )));
                         }
                         _ => {
                             let _ = tx.send(WorkerEvent::Log(
-                                "设置已保存，将在客户端连接后生效。".to_string(),
+                                "Настройки сохранены и вступят в силу после подключения клиента.".to_string(),
                             ));
                         }
                     }
@@ -1577,17 +1577,17 @@ impl AgyToolApp {
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label(
-                        RichText::new("• 左侧圆圈：鼠标悬停显示精确 token 用量与占比。")
+                        RichText::new("• Индикатор слева: при наведении показывает точное число токенов и процент заполнения.")
                             .size(10.5)
                             .color(FG_SUB),
                     );
                     ui.label(
-                        RichText::new("• 右侧速度：显示 tok/s 速度，悬停显示流式速率与首字耗时。")
+                        RichText::new("• Скорость справа: показывает tok/s; при наведении — скорость потока и время до первого токена.")
                             .size(10.5)
                             .color(FG_SUB),
                     );
                     ui.label(
-                        RichText::new("• 点击展开：查看提示词/工具/对话分词与真实返回 model id 监控。")
+                        RichText::new("• 点击展开：查看Системная подсказка/工具/对话分词与真实返回 model id 监控。")
                             .size(10.5)
                             .color(FG_SUB),
                     );
@@ -1604,7 +1604,7 @@ impl AgyToolApp {
                 ui.spacing_mut().item_spacing.x = gap;
 
                 let inject_btn = egui::Button::new(
-                    RichText::new("注入状态栏")
+                    RichText::new("Внедрить панель")
                         .size(11.5)
                         .strong()
                         .color(Color32::from_rgb(250, 252, 255)),
@@ -1614,7 +1614,7 @@ impl AgyToolApp {
                 .min_size(Vec2::new(bw1, 28.0));
 
                 if ui.add_enabled(!self.busy, inject_btn).clicked() {
-                    self.spawn_task(egui_ctx.clone(), "正在后台注入状态栏…", |tx| {
+                    self.spawn_task(egui_ctx.clone(), "正在后台Внедрить панель…", |tx| {
                         match install_composer_hud() {
                             Ok(lines) => {
                                 for l in lines {
@@ -1622,14 +1622,14 @@ impl AgyToolApp {
                                 }
                             }
                             Err(e) => {
-                                let _ = tx.send(WorkerEvent::Log(format!("[错误] 注入失败: {}", e)));
+                                let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось внедрить панель: {}", e)));
                             }
                         }
                     });
                 }
 
                 let cdp_btn = egui::Button::new(
-                    RichText::new("免重启刷新")
+                    RichText::new("Обновить без перезапуска")
                         .size(11.5)
                         .color(ACCENT_BLUE),
                 )
@@ -1639,17 +1639,17 @@ impl AgyToolApp {
                 .min_size(Vec2::new(bw2, 28.0));
 
                 if ui.add_enabled(!self.busy, cdp_btn).clicked() {
-                    self.spawn_task(egui_ctx.clone(), "正在实时刷新客户端状态栏…", |tx| {
+                    self.spawn_task(egui_ctx.clone(), "Обновление панели состояния клиента…", |tx| {
                         match hot_inject_via_cdp() {
                             Ok(n) => {
                                 let _ = tx.send(WorkerEvent::Log(format!(
-                                    "已实时刷新 {} 个打开的窗口。",
+                                    "Панель обновлена в открытых окнах: {}.",
                                     n
                                 )));
                             }
                             Err(e) => {
                                 let _ = tx.send(WorkerEvent::Log(format!(
-                                    "[错误] 实时刷新失败: {}",
+                                    "[ОШИБКА] Не удалось обновить панель: {}",
                                     e
                                 )));
                             }
@@ -1658,7 +1658,7 @@ impl AgyToolApp {
                 }
 
                 let uninst_btn = egui::Button::new(
-                    RichText::new("卸载还原")
+                    RichText::new("Удалить还原")
                         .size(11.5)
                         .color(FG_SUB),
                 )
@@ -1668,7 +1668,7 @@ impl AgyToolApp {
                 .min_size(Vec2::new(bw3, 28.0));
 
                 if ui.add_enabled(!self.busy, uninst_btn).clicked() {
-                    self.spawn_task(egui_ctx.clone(), "正在卸载状态栏并还原 app.asar…", |tx| {
+                    self.spawn_task(egui_ctx.clone(), "正在УдалитьСостояние栏并还原 app.asar…", |tx| {
                         match restore_stock_asar() {
                             Ok(lines) => {
                                 for l in lines {
@@ -1676,7 +1676,7 @@ impl AgyToolApp {
                                 }
                             }
                             Err(e) => {
-                                let _ = tx.send(WorkerEvent::Log(format!("[错误] 还原失败: {}", e)));
+                                let _ = tx.send(WorkerEvent::Log(format!("[ОШИБКА] Не удалось восстановить: {}", e)));
                             }
                         }
                         let _ = hot_remove_via_cdp();
@@ -1816,7 +1816,7 @@ fn draw_embed_fs_memory_bar(ui: &mut egui::Ui, slots: &[TemplateSlot], total_cap
                 );
                 ui.label(
                     RichText::new(format!(
-                        "文件偏移: @0x{:X}  |  当前字数: {} 字 / 原容量: {} 字",
+                        "Смещение в файле: @0x{:X}  |  当前Количество символов: {} 字 / 原容量: {} 字",
                         slot.data_offset, slot.active_bytes, slot.data_length
                     ))
                     .font(FontId::new(11.0, FontFamily::Monospace))
@@ -1835,13 +1835,13 @@ fn draw_embed_fs_memory_bar(ui: &mut egui::Ui, slots: &[TemplateSlot], total_cap
 
     ui.add_space(3.0);
     ui.horizontal(|ui| {
-        legend_dot(ui, ACCENT_GREEN, "identity (身份校验区，固定保留)");
+        legend_dot(ui, ACCENT_GREEN, "identity (блок проверки идентичности, сохраняется без изменений)");
         ui.add_space(10.0);
-        legend_dot(ui, ACCENT_BLUE, "已修改的核心模板");
+        legend_dot(ui, ACCENT_BLUE, "Изменённый основной шаблон");
         ui.add_space(10.0);
-        legend_dot(ui, ACCENT_INDIGO, "保留原版的模板");
+        legend_dot(ui, ACCENT_INDIGO, "Шаблон оставлен без изменений");
         ui.add_space(10.0);
-        legend_dot(ui, Color32::from_rgb(180, 192, 208), "已清空的模板 (0 字)");
+        legend_dot(ui, Color32::from_rgb(180, 192, 208), "已Очистить的模板 (0 字)");
     });
 }
 
@@ -1865,10 +1865,10 @@ fn render_slot_details_table(ui: &mut egui::Ui, slots: &[TemplateSlot]) {
                 .striped(true)
                 .spacing(Vec2::new(14.0, 3.0))
                 .show(ui, |ui| {
-                    ui.label(RichText::new("模板名称").size(10.5).strong().color(FG_SUB));
-                    ui.label(RichText::new("文件偏移").size(10.5).strong().color(FG_SUB));
-                    ui.label(RichText::new("当前字数 / 原字数").size(10.5).strong().color(FG_SUB));
-                    ui.label(RichText::new("状态").size(10.5).strong().color(FG_SUB));
+                    ui.label(RichText::new("Название шаблона").size(10.5).strong().color(FG_SUB));
+                    ui.label(RichText::new("Смещение в файле").size(10.5).strong().color(FG_SUB));
+                    ui.label(RichText::new("当前Количество символов / 原Количество символов").size(10.5).strong().color(FG_SUB));
+                    ui.label(RichText::new("Состояние").size(10.5).strong().color(FG_SUB));
                     ui.end_row();
 
                     for s in slots {
@@ -1892,13 +1892,13 @@ fn render_slot_details_table(ui: &mut egui::Ui, slots: &[TemplateSlot]) {
                             .color(FG_SUB),
                         );
                         let (st_txt, st_col) = if s.short_name.contains("identity.tmpl") {
-                            ("固定保留 (网关校验)", ACCENT_GREEN)
+                            ("Сохранён без изменений (проверка шлюза)", ACCENT_GREEN)
                         } else if s.is_stripped {
-                            ("已清空 (0 字)", FG_MUTED)
+                            ("已Очистить (0 字)", FG_MUTED)
                         } else if s.is_modified {
-                            ("已修改", ACCENT_BLUE)
+                            ("Изменён", ACCENT_BLUE)
                         } else {
-                            ("官方原版", ACCENT_INDIGO)
+                            ("Оригинал", ACCENT_INDIGO)
                         };
                         ui.label(RichText::new(st_txt).size(10.5).color(st_col));
                         ui.end_row();
