@@ -31,10 +31,10 @@ pub enum HudInstallState {
 impl HudInstallState {
     pub fn label(&self) -> &'static str {
         match self {
-            HudInstallState::NotFound => "未找到 app.asar",
-            HudInstallState::Stock => "官方原版 (未注入 HUD)",
-            HudInstallState::LegacyTopBarInstalled => "检测到旧版顶栏插件 (待清理迁移)",
-            HudInstallState::AgyComposerHudInstalled => "已注入底部 Composer HUD (Request Review 左侧)",
+            HudInstallState::NotFound => "app.asar не найден",
+            HudInstallState::Stock => "Исходный файл (HUD не внедрён)",
+            HudInstallState::LegacyTopBarInstalled => "Обнаружен старый плагин верхней панели (требуется очистка)",
+            HudInstallState::AgyComposerHudInstalled => "Нижний HUD внедрён (слева от Request Review)",
         }
     }
 }
@@ -169,7 +169,7 @@ pub fn inspect_hud_state() -> HudInspection {
                 app_version: String::new(),
                 state: HudInstallState::Stock,
                 cdp_port,
-                error: Some(format!("读取 app.asar 失败: {}", e)),
+                error: Some(format!("Не удалось прочитать app.asar: {}", e)),
             }
         }
     }
@@ -198,7 +198,7 @@ fn find_legacy_context_meter_backup(version: &str) -> Option<PathBuf> {
     None
 }
 
-/// 剥离 dist/utils.js 中旧版 antigravity-context-viewer 或已有的 agy-hud 钩子，还原出纯净源码
+/// Удаляет старые хуки antigravity-context-viewer или agy-hud из dist/utils.js и восстанавливает исходный код
 fn sanitize_utils_js(raw_utils: &str) -> String {
     raw_utils
         .replace("try { require(\"./agy-hud-main\"); } catch {}\n", "")
@@ -225,7 +225,7 @@ fn sanitize_utils_js(raw_utils: &str) -> String {
         .replace("    require(\"./agy-hud-main\").installAgyHud(win);\r\n", "")
 }
 
-/// 剥离 dist/preload.js 中旧版 antigravity-context-viewer 注入的 contextMeterAPI
+/// Удаляет внедрённый старой версией antigravity-context-viewer contextMeterAPI из dist/preload.js
 fn sanitize_preload_js(raw_preload: &str) -> String {
     let marker = "// Context Meter v2: narrow read-only conversation scan API";
     if let Some(idx) = raw_preload.find(marker) {
@@ -236,16 +236,16 @@ fn sanitize_preload_js(raw_preload: &str) -> String {
     }
 }
 
-/// 确保拥有一份纯净官方 app.asar.bak 备份，返回备份二进制内容
+/// Гарантирует наличие чистой резервной копии app.asar.bak и возвращает её содержимое
 fn ensure_clean_asar_backup(asar_path: &Path, bak_path: &Path) -> Result<Vec<u8>, String> {
     if let Some(parent) = bak_path.parent() {
         let _ = fs::create_dir_all(parent);
     }
 
     if bak_path.exists() {
-        let bak_raw = fs::read(bak_path).map_err(|e| format!("读取备份失败: {}", e))?;
+        let bak_raw = fs::read(bak_path).map_err(|e| format!("Не удалось прочитать резервную копию: {}", e))?;
         let bak_arch = AsarArchive::parse(&bak_raw)?;
-        // 若已存在的 .bak 意外含有旧版插件，顺手净化它
+        // Если существующий .bak содержит старый плагин, очистить и его
         if bak_arch.lookup_node("dist/meter-renderer.js").is_some()
             || bak_arch.lookup_node("dist/agy-hud.js").is_some()
         {
@@ -273,7 +273,7 @@ fn ensure_clean_asar_backup(asar_path: &Path, bak_path: &Path) -> Result<Vec<u8>
         }
     }
 
-    let cur_raw = fs::read(asar_path).map_err(|e| format!("读取当前 app.asar 失败: {}", e))?;
+    let cur_raw = fs::read(asar_path).map_err(|e| format!("Не удалось прочитать текущий app.asar: {}", e))?;
     let cur_arch = AsarArchive::parse(&cur_raw)?;
     let version = cur_arch
         .extract_file("package.json")
@@ -282,7 +282,7 @@ fn ensure_clean_asar_backup(asar_path: &Path, bak_path: &Path) -> Result<Vec<u8>
         .and_then(|v| v.get("version").and_then(|s| s.as_str()).map(String::from))
         .unwrap_or_else(|| "unknown".to_string());
 
-    // 优先采用旧版 AntigravityContextMeter 留下的官方原版 base 备份
+    // В первую очередь использовать исходную резервную копию, оставленную AntigravityContextMeter
     if let Some(legacy_base) = find_legacy_context_meter_backup(&version) {
         if let Ok(base_raw) = fs::read(&legacy_base) {
             let _ = fs::write(bak_path, &base_raw);
@@ -290,7 +290,7 @@ fn ensure_clean_asar_backup(asar_path: &Path, bak_path: &Path) -> Result<Vec<u8>
         }
     }
 
-    // 否则从当前 app.asar 逆向剥离任何钩子得到 100% 纯净原版并存为 .bak
+    // Иначе удалить все хуки из текущего app.asar и сохранить чистую исходную копию в .bak
     let cleaned = build_clean_stock_asar(&cur_raw)?;
     let _ = fs::write(bak_path, &cleaned);
     Ok(cleaned)
@@ -299,9 +299,9 @@ fn ensure_clean_asar_backup(asar_path: &Path, bak_path: &Path) -> Result<Vec<u8>
 fn build_clean_stock_asar(source_raw: &[u8]) -> Result<Vec<u8>, String> {
     let arch = AsarArchive::parse(source_raw)?;
     let utils_raw = String::from_utf8(arch.extract_file("dist/utils.js")?)
-        .map_err(|e| format!("dist/utils.js UTF-8 错误: {}", e))?;
+        .map_err(|e| format!("Ошибка UTF-8 в dist/utils.js: {}", e))?;
     let preload_raw = String::from_utf8(arch.extract_file("dist/preload.js")?)
-        .map_err(|e| format!("dist/preload.js UTF-8 错误: {}", e))?;
+        .map_err(|e| format!("Ошибка UTF-8 в dist/preload.js: {}", e))?;
 
     let mut overrides = BTreeMap::new();
     overrides.insert(
@@ -320,16 +320,16 @@ fn build_clean_stock_asar(source_raw: &[u8]) -> Result<Vec<u8>, String> {
     repack_asar_in_memory(source_raw, &overrides, &removals)
 }
 
-/// 将新 HUD 写入 app.asar（同时清理旧版顶栏插件）并通过 CDP 热注入当前正在运行的窗口
+/// Записывает новый HUD в app.asar (удаляя старый плагин верхней панели) и внедряет его в работающие окна через CDP
 pub fn install_composer_hud() -> Result<Vec<String>, String> {
     let mut logs = Vec::new();
     let asar_path = antigravity_asar_path();
     if !asar_path.exists() {
-        return Err(format!("未找到目标文件: {}", asar_path.display()));
+        return Err(format!("Целевой файл не найден: {}", asar_path.display()));
     }
     let bak_path = asar_backup_path();
     let base_raw = ensure_clean_asar_backup(&asar_path, &bak_path)?;
-    logs.push(format!("✔ 已确认纯净基准备份: {}", bak_path.display()));
+    logs.push(format!("✔ Подтверждена чистая исходная резервная копия: {}", bak_path.display()));
 
     let base_arch = AsarArchive::parse(&base_raw)?;
     let clean_utils = sanitize_utils_js(
@@ -343,7 +343,7 @@ pub fn install_composer_hud() -> Result<Vec<String>, String> {
 
     let marker = "    void win.loadURL(url);";
     if !clean_utils.contains(marker) {
-        return Err("dist/utils.js 中未找到 win.loadURL(url) 锚点".to_string());
+        return Err("В dist/utils.js не найден якорь win.loadURL(url)".to_string());
     }
     let hook_line = "    require(\"./agy-hud-main\").installAgyHud(win);\n    void win.loadURL(url);";
     let patched_utils = format!(
@@ -369,13 +369,13 @@ pub fn install_composer_hud() -> Result<Vec<String>, String> {
     match write_asar_with_rename_fallback(&asar_path, &new_asar) {
         Ok(_) => {
             logs.push(format!(
-                "✔ 已成功写入持久化包: {} (已剥离旧版顶栏插件并注入底部 HUD)",
+                "✔ Пакет успешно записан: {} (старый плагин верхней панели удалён, нижний HUD внедрён)",
                 asar_path.display()
             ));
         }
         Err(e) => {
             logs.push(format!(
-                "⚠ app.asar 当前被运行中的 Antigravity 进程锁定 ({})，跳过磁盘覆写，转为执行 CDP 实时热注入（关闭客户端后再次点击即可持久化写入磁盘）",
+                "⚠ app.asar заблокирован работающим процессом Antigravity ({}). Запись на диск пропущена; выполняется внедрение через CDP. Чтобы сохранить изменения на диск, закройте клиент и повторите операцию.",
                 e
             ));
         }
@@ -384,42 +384,42 @@ pub fn install_composer_hud() -> Result<Vec<String>, String> {
     match hot_inject_via_cdp() {
         Ok(n) if n > 0 => {
             logs.push(format!(
-                "⚡ 已通过 CDP 实时热替换 {} 个活动窗口：已清除右上角旧版插件并挂载底部 Request Review 左侧 HUD！",
+                "⚡ Через CDP обновлены окна: {}. Старый плагин в правом верхнем углу удалён, нижний HUD добавлен слева от Request Review.",
                 n
             ));
         }
         Ok(_) => {
-            logs.push("ℹ 当前未检测到活动聊天页面，下次启动 Antigravity 时自动生效".to_string());
+            logs.push("ℹ Активная страница чата не найдена. Изменения вступят в силу при следующем запуске Antigravity.".to_string());
         }
         Err(e) => {
-            logs.push(format!("ℹ CDP 实时热注入未连接 ({})，重启客户端后生效", e));
+            logs.push(format!("ℹ Не удалось подключиться для внедрения через CDP ({}). Изменения вступят в силу после перезапуска клиента.", e));
         }
     }
 
     Ok(logs)
 }
 
-/// 还原 app.asar 至 100% 官方纯净状态，并通过 CDP 立即卸载页面上的 HUD
+/// Восстанавливает исходный app.asar и немедленно удаляет HUD со страниц через CDP
 pub fn restore_stock_asar() -> Result<Vec<String>, String> {
     let mut logs = Vec::new();
     let asar_path = antigravity_asar_path();
     if !asar_path.exists() {
-        return Err(format!("未找到目标文件: {}", asar_path.display()));
+        return Err(format!("Целевой файл не найден: {}", asar_path.display()));
     }
     let bak_path = asar_backup_path();
     let clean_raw = ensure_clean_asar_backup(&asar_path, &bak_path)?;
 
     match write_asar_with_rename_fallback(&asar_path, &clean_raw) {
-        Ok(_) => logs.push(format!("✔ 已还原官方纯净 app.asar: {}", asar_path.display())),
+        Ok(_) => logs.push(format!("✔ Исходный app.asar восстановлен: {}", asar_path.display())),
         Err(e) => logs.push(format!(
-            "⚠ app.asar 被进程锁定暂时无法覆写磁盘 ({})，请关闭客户端后重试磁盘还原",
+            "⚠ app.asar заблокирован процессом ({}). Закройте клиент и повторите восстановление с записью на диск.",
             e
         )),
     }
 
     if let Ok(n) = hot_remove_via_cdp() {
         if n > 0 {
-            logs.push(format!("⚡ 已通过 CDP 从 {} 个运行中窗口实时卸载全部 HUD 组件", n));
+            logs.push(format!("⚡ Все компоненты HUD удалены через CDP из работающих окон: {}", n));
         }
     }
     Ok(logs)
@@ -444,7 +444,7 @@ fn write_asar_with_rename_fallback(target: &Path, data: &[u8]) -> Result<(), Str
             }
         }
     }
-    Err("EBUSY / 文件被进程独占锁定".to_string())
+    Err("EBUSY / файл заблокирован другим процессом".to_string())
 }
 
 // ============================================================================
@@ -454,7 +454,7 @@ fn write_asar_with_rename_fallback(target: &Path, data: &[u8]) -> Result<(), Str
 fn fetch_cdp_targets(port: u16) -> Result<Vec<Value>, String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_millis(1200))
-        .map_err(|e| format!("连接 CDP 端口 {} 失败: {}", port, e))?;
+        .map_err(|e| format!("Не удалось подключиться к порту CDP {}: {}", port, e))?;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
     let _ = stream.set_write_timeout(Some(Duration::from_millis(1000)));
 
@@ -464,7 +464,7 @@ fn fetch_cdp_targets(port: u16) -> Result<Vec<Value>, String> {
     );
     stream
         .write_all(req.as_bytes())
-        .map_err(|e| format!("发送 CDP 请求失败: {}", e))?;
+        .map_err(|e| format!("Не удалось отправить запрос CDP: {}", e))?;
 
     let mut resp = Vec::new();
     let mut buf = [0u8; 8192];
@@ -496,15 +496,15 @@ fn fetch_cdp_targets(port: u16) -> Result<Vec<Value>, String> {
         .unwrap_or(&text)
         .trim();
 
-    let json_start = body.find('[').ok_or("CDP /json/list 未返回 JSON 数组")?;
-    let json_end = body.rfind(']').ok_or("CDP /json/list JSON 不完整")?;
+    let json_start = body.find('[').ok_or("CDP /json/list не вернул массив JSON")?;
+    let json_end = body.rfind(']').ok_or("Неполный JSON в ответе CDP /json/list")?;
     serde_json::from_str(&body[json_start..=json_end])
-        .map_err(|e| format!("解析 CDP JSON 失败: {}", e))
+        .map_err(|e| format!("Не удалось разобрать JSON CDP: {}", e))
 }
 
 fn eval_js_on_ws(ws_url: &str, expression: &str) -> Result<Value, String> {
     let (mut socket, _resp) =
-        tungstenite::connect(ws_url).map_err(|e| format!("WebSocket 连接失败: {}", e))?;
+        tungstenite::connect(ws_url).map_err(|e| format!("Не удалось подключиться к WebSocket: {}", e))?;
 
     let payload = json!({
         "id": 1,
@@ -517,12 +517,12 @@ fn eval_js_on_ws(ws_url: &str, expression: &str) -> Result<Value, String> {
     });
     socket
         .send(Message::Text(payload.to_string()))
-        .map_err(|e| format!("WebSocket 发送失败: {}", e))?;
+        .map_err(|e| format!("Не удалось отправить данные WebSocket: {}", e))?;
 
     for _ in 0..16 {
         let msg = socket
             .read()
-            .map_err(|e| format!("WebSocket 读取失败: {}", e))?;
+            .map_err(|e| format!("Не удалось прочитать данные WebSocket: {}", e))?;
         if let Message::Text(txt) = msg {
             if let Ok(v) = serde_json::from_str::<Value>(&txt) {
                 if v.get("id").and_then(|i| i.as_i64()) == Some(1) {
@@ -533,7 +533,7 @@ fn eval_js_on_ws(ws_url: &str, expression: &str) -> Result<Value, String> {
         }
     }
     let _ = socket.close(None);
-    Err("等待 Runtime.evaluate 响应超时".to_string())
+    Err("Истекло время ожидания ответа Runtime.evaluate".to_string())
 }
 
 pub fn detect_configured_ctx_cap() -> u32 {
@@ -559,7 +559,7 @@ pub fn set_hud_context_cap_via_cdp(mode: ContextMode) -> Result<usize, String> {
         ContextMode::Unlock512K => 512000,
         ContextMode::Unlock900K => 983040,
     };
-    let port = detect_active_cdp_port().ok_or("未检测到运行中的 DevToolsActivePort")?;
+    let port = detect_active_cdp_port().ok_or("Не найден активный DevToolsActivePort")?;
     let targets = fetch_cdp_targets(port)?;
     let mut updated = 0usize;
     let js = format!(
@@ -610,7 +610,7 @@ pub fn find_latest_cascade_id_on_disk() -> String {
 }
 
 pub fn hot_inject_via_cdp() -> Result<usize, String> {
-    let port = detect_active_cdp_port().ok_or("未检测到运行中的 DevToolsActivePort")?;
+    let port = detect_active_cdp_port().ok_or("Не найден активный DevToolsActivePort")?;
     let targets = fetch_cdp_targets(port)?;
     let cap = detect_configured_ctx_cap();
     let latest_id = find_latest_cascade_id_on_disk();
@@ -637,7 +637,7 @@ pub fn hot_inject_via_cdp() -> Result<usize, String> {
 }
 
 pub fn set_hud_ctx_text_via_cdp(show: bool) -> Result<usize, String> {
-    let port = detect_active_cdp_port().ok_or("未检测到运行中的 DevToolsActivePort")?;
+    let port = detect_active_cdp_port().ok_or("Не найден активный DevToolsActivePort")?;
     let targets = fetch_cdp_targets(port)?;
     let mut updated = 0usize;
     let js = format!(
@@ -661,7 +661,7 @@ pub fn set_hud_ctx_text_via_cdp(show: bool) -> Result<usize, String> {
 }
 
 pub fn hot_remove_via_cdp() -> Result<usize, String> {
-    let port = detect_active_cdp_port().ok_or("未检测到运行中的 DevToolsActivePort")?;
+    let port = detect_active_cdp_port().ok_or("Не найден активный DevToolsActivePort")?;
     let targets = fetch_cdp_targets(port)?;
     let mut removed = 0usize;
     let cleanup_js = r#"(() => {
