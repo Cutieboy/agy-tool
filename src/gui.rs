@@ -867,7 +867,7 @@ impl AgyToolApp {
         let plugins_snapshot = self.plugins.clone();
         let node_snapshot = self.node_info.clone();
 
-        // 3 列等高并排卡片：Codemode | Output Guard | 512K Rehydrate
+        // Три одинаковые по высоте карточки: Codemode | Output Guard | 512K Rehydrate
         let col_count = plugins_snapshot.len().max(1);
         ui.columns(col_count, |cols| {
             for (idx, p) in plugins_snapshot.iter().enumerate() {
@@ -877,7 +877,7 @@ impl AgyToolApp {
 
         ui.add_space(8.0);
 
-        // 下方通栏：Панель состояния поля ввода (HUD) 控制卡片
+        // Нижняя широкая карточка управления панелью состояния поля ввода (HUD)
         self.render_section_04_hud(ui, egui_ctx);
     }
 
@@ -1894,7 +1894,7 @@ fn render_slot_details_table(ui: &mut egui::Ui, slots: &[TemplateSlot]) {
                         let (st_txt, st_col) = if s.short_name.contains("identity.tmpl") {
                             ("Сохранён без изменений (проверка шлюза)", ACCENT_GREEN)
                         } else if s.is_stripped {
-                            ("已Очистить (0 字)", FG_MUTED)
+                            ("Очищен (0 символов)", FG_MUTED)
                         } else if s.is_modified {
                             ("Изменён", ACCENT_BLUE)
                         } else {
